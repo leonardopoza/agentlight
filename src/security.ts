@@ -12,7 +12,7 @@ export class AccessError extends Error {}
  * (separated by the OS path delimiter).
  */
 export async function loadAllowedRoots(args: string[], env = process.env): Promise<string[]> {
-  const raw = [...args, ...(env['AGENTLIGHT_ROOTS'] ?? '').split(path.delimiter)].map((s) => s.trim()).filter(Boolean);
+  const raw = [...args, ...(env.AGENTLIGHT_ROOTS ?? '').split(path.delimiter)].map((s) => s.trim()).filter(Boolean);
   const out: string[] = [];
   for (const r of raw) {
     const expanded = r.startsWith('~') ? path.join(os.homedir(), r.slice(1)) : r;

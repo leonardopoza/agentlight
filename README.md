@@ -275,7 +275,7 @@ agentlight is open source and built in the open. Ideas, bugs and new checks are 
 git clone https://github.com/leonardopoza/agentlight.git
 cd agentlight
 npm ci
-npm run check                 # typecheck + all tests
+npm run check                 # typecheck + lint + all tests
 node dist/cli.js analyze .    # agentlight scores its own repo
 ```
 

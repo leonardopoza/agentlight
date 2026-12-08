@@ -192,7 +192,7 @@ export class RepoContext {
 
     const makefile = (await this.read('Makefile')) ?? (await this.read('makefile'));
     if (makefile) {
-      for (const m of makefile.matchAll(/^([A-Za-z0-9][A-Za-z0-9_.\/-]*)\s*:(?!=)/gm)) {
+      for (const m of makefile.matchAll(/^([A-Za-z0-9][A-Za-z0-9_./-]*)\s*:(?!=)/gm)) {
         if (m[1] && !m[1].startsWith('.')) this.makeTargets.add(m[1]);
       }
     }
@@ -229,7 +229,7 @@ export class RepoContext {
       } else if (/(^|\/)requirements[^/]*\.txt$/.test(f)) {
         const raw = (await this.read(f)) ?? '';
         for (const line of raw.split('\n')) {
-          const name = line.trim().split(/[<>=~!\[; ]/)[0];
+          const name = line.trim().split(/[<>=~![; ]/)[0];
           if (name && !name.startsWith('#') && !name.startsWith('-')) this.deps.add(name.toLowerCase());
         }
       }
@@ -254,7 +254,7 @@ export class RepoContext {
 export function extractImports(md: string): string[] {
   const out: string[] = [];
   for (const line of stripCodeBlocks(md).split('\n')) {
-    for (const m of line.matchAll(/(?:^|\s)@([A-Za-z0-9_.\/-]+\.[A-Za-z0-9]+)/g)) {
+    for (const m of line.matchAll(/(?:^|\s)@([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)/g)) {
       if (m[1] && !m[1].includes('@')) out.push(m[1]);
     }
   }

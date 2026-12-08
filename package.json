@@ -10,9 +10,10 @@
     "dev": "tsc -p tsconfig.json --watch",
     "test": "tsc -p tsconfig.json && vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check": "npm run typecheck && npm test",
+    "check": "npm run typecheck && npm run lint && npm test",
     "inspect": "npm run build && npx @modelcontextprotocol/inspector node dist/cli.js mcp",
-    "prepublishOnly": "npm run check"
+    "prepublishOnly": "npm run check",
+    "lint": "biome lint --error-on-warnings"
   },
   "keywords": [
     "mcp",
@@ -35,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",

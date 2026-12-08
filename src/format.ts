@@ -40,11 +40,11 @@ export function renderFixPlan(r: Report, limit = r.fixPlan.length): string {
   const medium = r.fixPlan.filter((f) => f.effort === 'medium').slice(0, limit);
   if (quick.length) {
     lines.push('', '### Quick (under 15 minutes)');
-    quick.forEach((f, i) => lines.push(`${i + 1}. +${f.gain} · \`${f.checkId}\` ${f.description}`));
+    lines.push(...quick.map((f, i) => `${i + 1}. +${f.gain} · \`${f.checkId}\` ${f.description}`));
   }
   if (medium.length) {
     lines.push('', '### An afternoon');
-    medium.forEach((f, i) => lines.push(`${i + 1}. +${f.gain} · \`${f.checkId}\` ${f.description}`));
+    lines.push(...medium.map((f, i) => `${i + 1}. +${f.gain} · \`${f.checkId}\` ${f.description}`));
   }
   return lines.join('\n');
 }

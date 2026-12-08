@@ -9,7 +9,8 @@ npm install
 npm run build        # compiles to dist/
 npm test             # compiles and runs all tests (Vitest), including the MCP e2e
 npm run typecheck
-npm run check        # typecheck + tests: run it before considering a task done
+npm run lint         # Biome (warnings fail too)
+npm run check        # typecheck + lint + tests: run it before considering a task done
 npm run inspect      # opens the MCP Inspector against the compiled server
 ```
 
@@ -30,6 +31,8 @@ To analyse a repo from the terminal: `node dist/cli.js analyze /path/to/repo`.
 - `src/cli.ts`: entry point (`analyze`, `wrapped`, `repos`, `mcp`).
 - `site/start.md` and `site/SKILL.md`: instructions so any agent can use agentlight from a single sentence.
 - `test/`: tests with temporary repos created by `test/helpers.ts`.
+- `.devcontainer/devcontainer.json`: Node 22 environment for cloud agents and Codespaces; it installs and builds on creation.
+- `biome.json`: linter configuration (formatting is not enforced).
 
 ## Conventions
 

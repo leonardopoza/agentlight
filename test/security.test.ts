@@ -42,7 +42,7 @@ describe('LocalSource', () => {
     symlinkSync(path.join(outside, 'secret.txt'), path.join(repo, 'link.txt'));
     const src = new LocalSource(repo);
     expect(await src.readFile('link.txt')).toBeNull();
-    expect(await src.readFile('../' + path.basename(outside) + '/secret.txt')).toBeNull();
+    expect(await src.readFile(`../${path.basename(outside)}/secret.txt`)).toBeNull();
     expect(await src.readFile(path.join(outside, 'secret.txt'))).toBeNull();
     expect(await src.readFile('a.txt')).toBe('x');
   });

@@ -2,7 +2,6 @@ import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LocalSource } from '../src/engine/source.js';
 import { findRepos, resolveTarget } from '../src/repos.js';
 import { computeWrapped, pickArchetype } from '../src/wrapped/stats.js';
 import { createWrapped } from '../src/wrapped/index.js';
@@ -62,7 +61,7 @@ describe('wrapped', () => {
   });
 
   it('counts the commands and paths in the instructions that do not exist', async () => {
-    const dir = makeRepo({ ...GOOD_REPO, 'AGENTS.md': GOOD_AGENTS_MD + '\nRun `npm run e2e` and look in `src/legacy/`.\n' });
+    const dir = makeRepo({ ...GOOD_REPO, 'AGENTS.md': `${GOOD_AGENTS_MD}\nRun \`npm run e2e\` and look in \`src/legacy/\`.\n` });
     const s = computeWrapped(await report(dir));
     expect(s.brokenRefs).toBe(2);
   });
@@ -70,7 +69,7 @@ describe('wrapped', () => {
   it('highlights the broken references when there are none, and the points within reach otherwise', async () => {
     const good = computeWrapped(await report(makeRepo(GOOD_REPO)));
     expect(wrappedTiles(good)[1]!.highlight).toBe(true);
-    const bad = computeWrapped(await report(makeRepo({ ...GOOD_REPO, 'AGENTS.md': GOOD_AGENTS_MD + '\nRun `npm run e2e`.\n' })));
+    const bad = computeWrapped(await report(makeRepo({ ...GOOD_REPO, 'AGENTS.md': `${GOOD_AGENTS_MD}\nRun \`npm run e2e\`.\n` })));
     expect(wrappedTiles(bad)[1]!.highlight).toBe(false);
     expect(wrappedTiles(bad)[2]!.highlight).toBe(true);
   });
@@ -83,7 +82,7 @@ describe('wrapped', () => {
   it('generates a valid PNG', async () => {
     const dir = makeRepo(GOOD_REPO);
     const out = path.join(realpathSync(mkdtempSync(path.join(os.tmpdir(), 'wrapped-'))), 'card.png');
-    const { file, png } = await createWrapped(new LocalSource(dir), await report(dir), { out });
+    const { file, png } = await createWrapped(await report(dir), { out });
     expect(file).toBe(out);
     expect(existsSync(out)).toBe(true);
     expect(png.subarray(1, 4).toString()).toBe('PNG');

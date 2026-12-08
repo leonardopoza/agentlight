@@ -26,6 +26,7 @@ This version changes the score of most repos: verification and safety weigh more
 ### Development
 
 - Developing agentlight needs Node.js 22.12 or later (Vitest 5). agentlight itself still runs on Node.js 20, and CI checks it.
+- agentlight now lints itself with Biome (`npm run lint`, part of `npm run check`) and ships a devcontainer and an `.env.example`, so it passes its own new checks.
 
 ## 0.3.1 · 2026-12-08
 

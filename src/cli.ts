@@ -56,7 +56,7 @@ async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
   const args = parseArgs(rest);
   const json = args.flags.has('json');
-  const out = (s: string) => process.stdout.write(s + '\n');
+  const out = (s: string) => process.stdout.write(`${s}\n`);
 
   switch (cmd) {
     case 'mcp': {
@@ -72,9 +72,9 @@ async function main(): Promise<void> {
       return;
     }
     case 'wrapped': {
-      const { source, report } = await openRepo(args.positional[0]);
+      const { report } = await openRepo(args.positional[0]);
       const outFlag = args.flags.get('out');
-      const { stats, file } = await createWrapped(source, report, { before: beforeFlag(args), out: typeof outFlag === 'string' ? outFlag : undefined });
+      const { stats, file } = await createWrapped(report, { before: beforeFlag(args), out: typeof outFlag === 'string' ? outFlag : undefined });
       if (json) out(JSON.stringify({ file, stats }, null, 2));
       else {
         out(`Wrapped saved to: ${file}`);

@@ -41,14 +41,14 @@ async function usesEnvFiles(ctx: RepoContext): Promise<boolean> {
 }
 
 function hasHooks(settings: Record<string, unknown> | null): boolean {
-  const hooks = settings?.['hooks'];
+  const hooks = settings?.hooks;
   return !!hooks && typeof hooks === 'object' && Object.keys(hooks as object).length > 0;
 }
 
 function permissionLists(settings: Record<string, unknown> | null): { allow: string[]; deny: string[]; ask: string[] } {
-  const p = (settings?.['permissions'] ?? {}) as Record<string, unknown>;
+  const p = (settings?.permissions ?? {}) as Record<string, unknown>;
   const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
-  return { allow: arr(p['allow']), deny: arr(p['deny']), ask: arr(p['ask']) };
+  return { allow: arr(p.allow), deny: arr(p.deny), ask: arr(p.ask) };
 }
 
 interface PermissionStatus { tool: string; score: number; note: string; fix: string }
@@ -224,7 +224,7 @@ export const agentSetupChecks: CheckDefinition[] = [
       const names = new Set<string>();
       for (const f of configs) {
         const json = await ctx.json<Record<string, Record<string, unknown>>>(f);
-        for (const key of Object.keys(json?.['mcpServers'] ?? json?.['servers'] ?? {})) names.add(key);
+        for (const key of Object.keys(json?.mcpServers ?? json?.servers ?? {})) names.add(key);
       }
       if (!names.size) return pass(`MCP configuration present (${configs.join(', ')}).`);
       const undocumented = [...names].filter((n) => !ctx.instructionsLower.includes(n.toLowerCase()));
@@ -364,6 +364,7 @@ export const agentSetupChecks: CheckDefinition[] = [
         for (const [re, label] of SECRET_PATTERNS) if (re.test(content)) findings.push(`${f}: possible ${label}`);
       }
       if (!findings.length) return pass('No secrets found in the instructions or the MCP configuration.');
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: "${GITHUB_TOKEN}" is the literal syntax the user should write in .mcp.json.
       return fail(`Possible secrets in ${plural(new Set(findings.map((x) => x.split(':')[0])).size, 'agent configuration file', 'agent configuration files')}.`, { description: 'Replace the values with environment variables (for example "${GITHUB_TOKEN}" in .mcp.json), rotate the exposed keys and review the git history.', effort: 'quick' }, findings);
     },
   },

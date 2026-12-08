@@ -41,7 +41,7 @@ export function parseRunnerCommand(raw: string): RunnerRef | null {
     return out;
   };
 
-  const clean = (name: string | undefined) => (name && /^[A-Za-z0-9:_.\-\/]+$/.test(name) ? name : undefined);
+  const clean = (name: string | undefined) => (name && /^[A-Za-z0-9:_.\-/]+$/.test(name) ? name : undefined);
 
   if (bin === 'npm') {
     const pos = positional(rest);
@@ -135,7 +135,7 @@ export function findPathReferences(ctx: RepoContext, md: string, fromFile: strin
     const clean = c.replace(/\/+$/, '');
     let resolved = ctx.exists(clean) || (baseDir !== '' && ctx.exists(path.posix.join(baseDir, clean)));
     if (!resolved && !clean.includes('/')) resolved = ctx.files.some((f) => path.posix.basename(f) === clean);
-    if (!resolved && clean.includes('/')) resolved = ctx.files.some((f) => f.endsWith('/' + clean)) || [...ctx.dirSet].some((d) => d.endsWith('/' + clean));
+    if (!resolved && clean.includes('/')) resolved = ctx.files.some((f) => f.endsWith(`/${clean}`)) || [...ctx.dirSet].some((d) => d.endsWith(`/${clean}`));
     out.push({ ref: c, resolved });
   }
   return out;

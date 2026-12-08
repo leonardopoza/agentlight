@@ -1,4 +1,4 @@
-import { existsSync, promises as fs, statSync } from 'node:fs';
+import { type Dirent, existsSync, promises as fs, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AccessError } from './security.js';
@@ -15,7 +15,7 @@ export async function findRepos(roots: string[], maxDepth = 4, limit = 500): Pro
   const found: RepoEntry[] = [];
   const walk = async (dir: string, depth: number): Promise<void> => {
     if (found.length >= limit) return;
-    let entries;
+    let entries: Dirent[];
     try {
       entries = await fs.readdir(dir, { withFileTypes: true });
     } catch {

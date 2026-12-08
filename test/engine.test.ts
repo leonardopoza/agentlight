@@ -102,13 +102,14 @@ describe('instruction quality', () => {
 
 describe('safety', () => {
   it('detects secrets in the MCP configuration without showing them', async () => {
-    const r = await report(makeRepo({ ...GOOD_REPO, '.mcp.json': JSON.stringify({ mcpServers: { github: { env: { GITHUB_TOKEN: 'ghp_' + 'a'.repeat(36) } } } }) }));
+    const r = await report(makeRepo({ ...GOOD_REPO, '.mcp.json': JSON.stringify({ mcpServers: { github: { env: { GITHUB_TOKEN: `ghp_${'a'.repeat(36)}` } } } }) }));
     const c = check(r, 'no-secrets-in-agent-config');
     expect(c.status).toBe('fail');
     expect(JSON.stringify(c)).not.toContain('a'.repeat(36));
   });
 
   it('accepts environment variables in .mcp.json', async () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: an environment variable reference, as written in .mcp.json.
     const r = await report(makeRepo({ ...GOOD_REPO, '.mcp.json': JSON.stringify({ mcpServers: { github: { env: { GITHUB_TOKEN: '${GITHUB_TOKEN}' } } } }) }));
     expect(check(r, 'no-secrets-in-agent-config').status).toBe('pass');
   });

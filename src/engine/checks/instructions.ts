@@ -115,17 +115,17 @@ export const instructionChecks: CheckDefinition[] = [
       const lower = ctx.instructionsLower;
       const covered = pkgs.filter((p) => {
         const base = p.split('/').pop()!.toLowerCase();
-        return ctx.instructions.some((i) => i.path.startsWith(p + '/')) || lower.includes(p.toLowerCase()) || (base.length > 3 && new RegExp(`[\\s\`/(]${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\`/),.:]`).test(lower));
+        return ctx.instructions.some((i) => i.path.startsWith(`${p}/`)) || lower.includes(p.toLowerCase()) || (base.length > 3 && new RegExp(`[\\s\`/(]${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\`/),.:]`).test(lower));
       });
       const ratio = covered.length / pkgs.length;
       const parents = [...new Set(pkgs.map((p) => p.split('/')[0]!))];
-      const parentsMentioned = parents.filter((d) => lower.includes(d.toLowerCase() + '/'));
+      const parentsMentioned = parents.filter((d) => lower.includes(`${d.toLowerCase()}/`));
       const missing = pkgs.filter((p) => !covered.includes(p));
       if (ratio >= 0.5) return pass(`${covered.length} of ${pkgs.length} packages have their own instructions or are described.`);
       const fix = { description: `Describe what each main package is for in the root AGENTS.md, or add an AGENTS.md to the most important ones (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}).`, effort: 'medium' as const };
       const score = Math.max(ratio, parentsMentioned.length === parents.length ? 0.5 : 0);
       return score > 0
-        ? partial(`Only ${covered.length} of ${pkgs.length} packages are described${parentsMentioned.length ? ` (although ${parentsMentioned.map((d) => d + '/').join(', ')} are mentioned)` : ''}.`, fix, missing.slice(0, 10), score)
+        ? partial(`Only ${covered.length} of ${pkgs.length} packages are described${parentsMentioned.length ? ` (although ${parentsMentioned.map((d) => `${d}/`).join(', ')} are mentioned)` : ''}.`, fix, missing.slice(0, 10), score)
         : fail(`None of the ${pkgs.length} packages has instructions or is mentioned.`, fix, missing.slice(0, 10));
     },
   },
@@ -238,7 +238,9 @@ export const instructionChecks: CheckDefinition[] = [
 
       // Top-level folders that appeared after the last edit and that the instructions never mention.
       const firstSeen = new Map<string, number>();
-      log.forEach((c, i) => c.files.forEach((f) => { const top = f.split('/')[0]!; if (f.includes('/')) firstSeen.set(top, i); }));
+      log.forEach((c, i) => {
+        for (const f of c.files) if (f.includes('/')) firstSeen.set(f.split('/')[0]!, i);
+      });
       const newDirs = [...firstSeen.entries()].filter(([dir, i]) => i < idx && ctx.dirSet.has(dir) && !dir.startsWith('.') && !ctx.instructionsLower.includes(dir.toLowerCase())).map(([d]) => d);
 
       const details = [`Last edit: ${days} days ago (${last.date.toISOString().slice(0, 10)}).`, `${plural(newer.length, 'code commit', 'code commits')} since then.`];

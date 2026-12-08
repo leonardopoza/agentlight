@@ -169,8 +169,8 @@ export function createServer(allowedRoots: string[]): McpServer {
     },
     async ({ path, before }) => {
       try {
-        const { source, report } = await open(path);
-        const { stats, png, file } = await createWrapped(source, report, { before });
+        const { report } = await open(path);
+        const { stats, png, file } = await createWrapped(report, { before });
         return {
           content: [
             { type: 'image', data: png.toString('base64'), mimeType: 'image/png' },

@@ -1,4 +1,4 @@
-import type { AiUsage, Category, CategoryResult, CheckDefinition, CheckResult, FixPlanItem, Level, Report } from './types.js';
+import type { AiUsage, Category, CategoryResult, CheckDefinition, CheckOutcome, CheckResult, FixPlanItem, Level, Report } from './types.js';
 import { RepoContext } from './context.js';
 import type { FileSource } from './source.js';
 import { instructionChecks } from './checks/instructions.js';
@@ -48,7 +48,7 @@ export async function analyze(source: FileSource): Promise<Report> {
   const ctx = await RepoContext.load(source);
   const checks: CheckResult[] = [];
   for (const def of CHECKS) {
-    let outcome;
+    let outcome: CheckOutcome;
     try {
       outcome = await def.run(ctx);
     } catch (err) {
@@ -118,7 +118,7 @@ async function aiUsage(ctx: RepoContext): Promise<AiUsage> {
     const hits = [...AI_TRAILERS.filter(([re]) => re.test(c.message)), ...AI_AUTHORS.filter(([re]) => re.test(c.authorName))];
     if (hits.length) {
       ai++;
-      hits.forEach(([, t]) => tools.add(t));
+      for (const [, t] of hits) tools.add(t);
     }
   }
   return { commitsAnalyzed: log.length, aiCommits: ai, percent: log.length ? Math.round((ai / log.length) * 100) : 0, tools: [...tools].sort() };

@@ -17,7 +17,7 @@ You need git and Node.js 22.12 or later to develop (the test runner needs it). a
 git clone https://github.com/leonardopoza/agentlight.git
 cd agentlight
 npm ci
-npm run check        # typecheck + tests; must pass before you open the PR
+npm run check        # typecheck + lint + tests; must pass before you open the PR
 node dist/cli.js analyze .
 ```
 
