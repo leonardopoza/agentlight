@@ -34,10 +34,10 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vite": "^7.0.0",
-    "vitest": "^4.1.12"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "type": "module",
   "bin": {
