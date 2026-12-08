@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseRunnerCommand } from '../src/engine/checks/helpers.js';
 import { check, commit, GOOD_AGENTS_MD, GOOD_REPO, makeRepo, report } from './helpers.js';
@@ -141,5 +142,13 @@ describe('AI usage (informational)', () => {
     expect(r.aiUsage.aiCommits).toBe(1);
     expect(r.aiUsage.tools).toContain('Claude');
     expect(r.score).toBe(before);
+  });
+});
+
+describe('version', () => {
+  it('matches package.json', async () => {
+    const { VERSION } = await import('../src/engine/index.js');
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+    expect(VERSION).toBe(pkg.version);
   });
 });
