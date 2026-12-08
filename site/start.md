@@ -30,16 +30,52 @@ Run the commands from the repo root. It needs Node.js 20 or later.
 AR analyze --json
 ```
 
-Save the value of `score`: it is the starting score. Explain in a few lines:
-- the score and the level (`levelLabel`),
-- the 3 failing checks with the most impact (`checks` with `status` `fail` or `partial`, sorted by points lost),
-- if `detected.instructionFiles` is empty, that the first thing to do is create an `AGENTS.md`.
+Save the value of `score`: it is the starting score. Then present the report exactly as described in **Report format** below: always the same sections, in the same order, on every run.
 
-## Step 2 · Propose fixes
+## Report format
 
-`fixPlan` lists the fixes in order: quick ones first (`effort: "quick"`), then the ones that take more effort, each with the points it adds (`gain`). Each check's details (`details`) say exactly which command, path or file fails.
+Use this structure every time, with nothing before it and nothing in between. Translate the headings and the text into the person's language, but keep the sections, their order, the table and the numbers. Take every figure from the JSON; never estimate one.
 
-Propose the quick fixes one by one: what you are going to change, in which file and why. Wait for the yes before each one.
+```markdown
+## agentlight · <repo> · <score>/100 · <levelLabel>
+
+### 1. Summary
+
+| Area | Score | |
+|---|---|---|
+| <categories[0].name> | <categories[0].score>/<categories[0].weight> | ✅ |
+| … one row per entry in `categories`, in the same order … | | |
+| **Total** | **<score>/100** | |
+
+### 2. Corrections
+
+What is wrong right now. One line per check with `status` `fail` or `partial`, sorted by points lost (`maxPoints - points`), most first:
+
+- ❌/⚠️ **<title>**: <message>. <the relevant `details`: the exact command, path or file>
+
+### 3. Proposals
+
+The fixes from `fixPlan`, in its order (quick ones first):
+
+1. **<title>** · +<gain> pts · <quick | larger effort>: <what to change, in which file>
+
+### 4. Advice
+
+2 to 4 short tips for this repo that go beyond the checks (for example: keep the instructions updated in the same PR as the code, add `CLAUDE.md` with `@AGENTS.md` if they use Claude Code). Never repeat a proposal.
+
+**Next step:** <which proposal you suggest applying first>. Shall I apply it?
+```
+
+Rules for the format:
+- Status icon per area: ✅ when `score` equals `weight`, ⚠️ when it is at least half of `weight`, ❌ when it is less than half. If `maxPoints` is 0, write `n/a` instead of the score and leave the icon empty.
+- In **Corrections**, ❌ for `fail` and ⚠️ for `partial`. Checks with `n/a` are not listed.
+- If a section has nothing to show, keep its heading and write a single line saying so (for example "Nothing to fix").
+- If `detected.instructionFiles` is empty, the first proposal is to create an `AGENTS.md`.
+- Never show the value of a secret, only the file where it is.
+
+## Step 2 · Apply fixes
+
+Each check's details (`details`) say exactly which command, path or file fails. Apply the proposals one by one, in the order of the report: say what you are going to change, in which file and why, and wait for the yes before each one.
 
 Guidelines for the most common fixes:
 - **AGENTS.md**: real commands (take them from `package.json`, `Makefile`...), a folder map, conventions, what not to touch and how to validate a change. Concrete, no generic phrases. If they use Claude Code, a `CLAUDE.md` with a single line `@AGENTS.md`.
@@ -53,7 +89,7 @@ Guidelines for the most common fixes:
 AR analyze --json
 ```
 
-Show the before and after: score and the categories that went up.
+Show the before and after with the same **Summary** table, adding a column with the starting score of each area, followed by the new total (`<starting score> → <score>`). Then list what is still pending as the report's **Proposals** section.
 
 ## Step 4 · Wrapped (optional)
 

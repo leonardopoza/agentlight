@@ -11,7 +11,7 @@ agentlight scores from 0 to 100 how well prepared a repo is for AI agents and pr
 
 ## Flow
 
-1. **Analyse:** `agentlight analyze --json`. Save `score` as the starting score. Summarise the score, the level and the 3 checks that lose the most points.
+1. **Analyse:** `agentlight analyze --json`. Save `score` as the starting score. Present the report in the fixed format described in `start.md` (**Report format**), the same on every run: **1. Summary** (table with every category's `score`/`weight`), **2. Corrections** (failing and partial checks, most points lost first), **3. Proposals** (`fixPlan` in order, with `gain`) and **4. Advice** (2 to 4 tips that are not proposals).
 2. **Fix:** follow `fixPlan` (`effort: "quick"` first). Propose each change and wait for approval before editing. Use `details` to know which command, path or file fails. If you lack information about the project, ask instead of making it up.
 3. **Measure again** with `analyze --json` and show the before and after.
 4. **Wrapped (optional):** `agentlight wrapped --before <starting score>`. It generates an image locally (Downloads) and sends nothing.
