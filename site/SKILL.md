@@ -7,7 +7,7 @@ description: Audits and improves a repository's AI setup (AGENTS.md, CLAUDE.md, 
 
 agentlight scores from 0 to 100 how well prepared a repo is for AI agents and proposes fixes. The analysis is local: it reads files and the git history, and runs no code and uses no network.
 
-**Command:** `agentlight` if it exists; otherwise `npx -y github:leonardopoza/agentlight#release`. Run it from the repo root.
+**Command:** `agentlight` if it exists; otherwise `npx -y github:leonardopoza/agentlight` (the first run takes a minute while it builds). Run it from the repo root.
 
 ## Flow
 
