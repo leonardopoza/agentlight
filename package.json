@@ -2,15 +2,16 @@
   "name": "agentlight",
   "version": "0.2.0",
   "description": "Scores from 0 to 100 how ready a repository is for AI coding agents, with a fix plan your own agent applies",
-  "main": "dist/index.js",
   "scripts": {
+    "prebuild": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
     "dev": "tsc -p tsconfig.json --watch",
     "test": "tsc -p tsconfig.json && vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "npm run typecheck && npm test",
-    "inspect": "npm run build && npx @modelcontextprotocol/inspector node dist/cli.js mcp"
+    "inspect": "npm run build && npx @modelcontextprotocol/inspector node dist/cli.js mcp",
+    "prepublishOnly": "npm run check"
   },
   "keywords": [
     "mcp",
@@ -43,8 +44,10 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.map",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=20"
