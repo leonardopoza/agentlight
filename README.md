@@ -155,7 +155,16 @@ The report always has the same four sections, so every run is easy to read and c
 
 ## 🎉 The wrapped
 
-A shareable card with your score and some fun stats from your git history: your **archetype**, the share of AI commits, your favourite hour to commit, your biggest file and how many TODOs are left.
+A shareable card with your score, your level and your repo's **archetype**, plus four numbers that say something about it:
+
+| Number | What it tells you |
+|---|---|
+| ✅ **Checks passing** | How many of the checks that apply to your repo already pass, for example `14/17`. |
+| 🔗 **Broken references** | How many commands or paths in your instructions point to something that no longer exists. Zero is the goal. |
+| 🎯 **Within reach** | How many points the quick fixes would add to your score, and how many quick fixes there are. |
+| 🤖 **Written with AI** | The share of recent commits made with an AI tool, and which tools. It never changes the score. |
+
+The score takes the colour of its level: 🟢 lime from 80, 🟡 amber from 60, 🟠 orange from 40 and 🔴 red below 40.
 
 ```bash
 npx -y agentlight wrapped

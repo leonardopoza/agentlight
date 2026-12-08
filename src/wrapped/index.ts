@@ -17,7 +17,7 @@ export function defaultWrappedPath(repoName: string): string {
 }
 
 export async function createWrapped(source: FileSource, report: Report, opts: { before?: number; out?: string } = {}): Promise<{ stats: WrappedStats; png: Buffer; file: string }> {
-  const stats = await computeWrapped(source, report, { before: opts.before });
+  const stats = computeWrapped(report, { before: opts.before });
   const png = await renderWrappedPng(stats);
   const file = path.resolve(opts.out ?? defaultWrappedPath(report.repo.name));
   await fs.mkdir(path.dirname(file), { recursive: true });

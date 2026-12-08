@@ -1,9 +1,10 @@
-import type { FileSource } from '../engine/source.js';
 import type { Report } from '../engine/types.js';
 
 export interface Archetype {
   id: string;
   name: string;
+  /** The start of `name`, drawn in italic serif on the card (the rest goes in bold). */
+  lead: string;
   tagline: string;
 }
 
@@ -11,22 +12,35 @@ export interface WrappedStats {
   repoName: string;
   score: number;
   before?: number;
+  level: Report['level'];
   levelLabel: string;
   archetype: Archetype;
+  /** Checks that pass, out of the ones that apply to this repo. */
+  checksPassing: number;
+  checksTotal: number;
+  hasInstructions: boolean;
+  /** Commands and paths mentioned in the instructions that do not exist. */
+  brokenRefs: number;
+  /** Points the quick fixes would add, and how many quick fixes there are. */
+  quickGain: number;
+  quickFixes: number;
   aiPercent: number;
   aiTools: string[];
-  commitsAnalyzed: number;
-  contributors: number;
-  favoriteHour: number | null;
-  nightPercent: number;
-  weekendPercent: number;
-  monster: { file: string; lines: number } | null;
-  todos: number;
-  topFix: string | null;
+  nextFix: { title: string; gain: number } | null;
 }
 
-const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|rb|php|cs|swift|dart|vue|svelte|scala|ex|exs|c|cc|cpp|h|hpp|m|sql)$/i;
-const IGNORE = /(^|\/)(node_modules|vendor|dist|build|out|\.next|target|coverage|__snapshots__|fixtures?)\/|\.min\.|\.d\.ts$|(^|\/)(package-lock|pnpm-lock|yarn)\b/;
+const ARCHETYPES = {
+  'agentlight': { name: 'Agent-ready', lead: 'Agent-', tagline: 'The tidy house every agent wants to visit.' },
+  'lone-wolf': { name: 'The lone wolf', lead: 'The lone', tagline: 'Here every agent has to guess how things work.' },
+  'good-intentions': { name: 'Well-meaning legacy', lead: 'Well-meaning', tagline: 'Beautiful instructions... from another era.' },
+  'silent-architect': { name: 'The silent architect', lead: 'The silent', tagline: 'Luxury tests, but nobody tells the agent.' },
+  'all-talk': { name: 'All manual, no safety net', lead: 'All manual,', tagline: 'Explains everything and checks nothing.' },
+  'free-rein': { name: 'Free rein', lead: 'Free', tagline: 'All the tools, none of the brakes.' },
+  'almost-there': { name: 'A couple of commits away', lead: 'A couple of', tagline: 'On the right track: a few tweaks and it is agentlight.' },
+  'productive-chaos': { name: 'Productive chaos', lead: 'Productive', tagline: 'It works, just don\'t ask how.' },
+} as const;
+
+const archetype = (id: keyof typeof ARCHETYPES): Archetype => ({ id, ...ARCHETYPES[id] });
 
 export function pickArchetype(r: Report): Archetype {
   const ratio = (id: string) => {
@@ -40,77 +54,44 @@ export function pickArchetype(r: Report): Archetype {
   const tooling = ratio('agent-tooling') ?? 0;
   const safety = ratio('safety');
 
-  if (r.score >= 85) return { id: 'agentlight', name: 'Agent-ready', tagline: 'The tidy house every agent wants to visit.' };
-  if (coverage < 0.3) return { id: 'lone-wolf', name: 'The lone wolf', tagline: 'Here every agent has to guess how things work.' };
-  if (coverage >= 0.6 && fresh < 0.5) return { id: 'good-intentions', name: 'Well-meaning legacy', tagline: 'Beautiful instructions... from another era.' };
-  if (verify >= 0.7 && coverage < 0.6) return { id: 'silent-architect', name: 'The silent architect', tagline: 'Luxury tests, but nobody tells the agent.' };
-  if (coverage >= 0.6 && verify < 0.4) return { id: 'all-talk', name: 'All manual, no safety net', tagline: 'Explains everything and checks nothing.' };
-  if (tooling >= 0.6 && safety !== null && safety < 0.4) return { id: 'free-rein', name: 'Free rein', tagline: 'All the tools, none of the brakes.' };
-  if (r.score >= 60) return { id: 'almost-there', name: 'A couple of commits away', tagline: 'On the right track: a few tweaks and it is agentlight.' };
-  return { id: 'productive-chaos', name: 'Productive chaos', tagline: 'It works, just don\'t ask how.' };
+  if (r.score >= 85) return archetype('agentlight');
+  if (coverage < 0.3) return archetype('lone-wolf');
+  if (coverage >= 0.6 && fresh < 0.5) return archetype('good-intentions');
+  if (verify >= 0.7 && coverage < 0.6) return archetype('silent-architect');
+  if (coverage >= 0.6 && verify < 0.4) return archetype('all-talk');
+  if (tooling >= 0.6 && safety !== null && safety < 0.4) return archetype('free-rein');
+  if (r.score >= 60) return archetype('almost-there');
+  return archetype('productive-chaos');
 }
 
-/** Everything comes from the local repo; nothing here leaves the machine. */
-export async function computeWrapped(source: FileSource, report: Report, opts: { before?: number } = {}): Promise<WrappedStats> {
-  const log = (await source.gitLog(1000)).slice(0, 1000);
-  const hours = new Array<number>(24).fill(0);
-  let night = 0;
-  let weekend = 0;
-  for (const c of log) {
-    const h = Number(c.iso.slice(11, 13));
-    if (Number.isFinite(h)) {
-      hours[h]!++;
-      if (h < 6) night++;
-    }
-    const day = new Date(c.iso.slice(0, 10) + 'T12:00:00Z').getUTCDay();
-    if (day === 0 || day === 6) weekend++;
-  }
-  const maxHour = Math.max(...hours);
-  const favoriteHour = log.length && maxHour > 0 ? hours.indexOf(maxHour) : null;
+/** Broken references are listed one per line in the details of these checks when they do not pass. */
+const REFERENCE_CHECKS = ['commands-valid', 'paths-valid'];
 
-  const tracked = (await source.listTrackedFiles()).filter((f) => CODE_EXT.test(f) && !IGNORE.test(f));
-  const sizes = await mapLimit(tracked.slice(0, 5000), 32, async (f) => ({ f, size: (await source.size(f)) ?? 0 }));
-  const sized = sizes.filter((x) => x.size > 0).sort((a, b) => b.size - a.size);
-
-  let monster: WrappedStats['monster'] = null;
-  for (const { f } of sized.slice(0, 5)) {
-    const content = await source.readFile(f);
-    if (!content) continue;
-    const lines = content.split('\n').length;
-    if (!monster || lines > monster.lines) monster = { file: f, lines };
-  }
-
-  const counts = await mapLimit(sized.slice(0, 3000), 32, async ({ f }) => (await source.readFile(f))?.match(/\b(TODO|FIXME|HACK|XXX)\b/g)?.length ?? 0);
-  const todos = counts.reduce((a, b) => a + b, 0);
+/** Everything comes from the report, which is computed locally; nothing here leaves the machine. */
+export function computeWrapped(report: Report, opts: { before?: number } = {}): WrappedStats {
+  const applicable = report.checks.filter((c) => c.status !== 'n/a');
+  const brokenRefs = report.checks
+    .filter((c) => REFERENCE_CHECKS.includes(c.id) && (c.status === 'fail' || c.status === 'partial'))
+    .reduce((n, c) => n + (c.details?.length ?? 0), 0);
+  const quick = report.fixPlan.filter((f) => f.effort === 'quick');
+  const next = report.fixPlan[0];
 
   return {
     repoName: report.repo.name,
     score: report.score,
     before: opts.before,
+    level: report.level,
     levelLabel: report.levelLabel,
     archetype: pickArchetype(report),
+    checksPassing: applicable.filter((c) => c.status === 'pass').length,
+    checksTotal: applicable.length,
+    hasInstructions: report.detected.instructionFiles.length > 0,
+    brokenRefs,
+    // Gains are rounded per fix, so their sum can overshoot what is left.
+    quickGain: Math.min(quick.reduce((n, f) => n + f.gain, 0), 100 - report.score),
+    quickFixes: quick.length,
     aiPercent: report.aiUsage.percent,
     aiTools: report.aiUsage.tools,
-    commitsAnalyzed: log.length,
-    contributors: new Set(log.map((c) => c.authorName)).size,
-    favoriteHour,
-    nightPercent: log.length ? Math.round((night / log.length) * 100) : 0,
-    weekendPercent: log.length ? Math.round((weekend / log.length) * 100) : 0,
-    monster,
-    todos,
-    topFix: report.fixPlan[0]?.title ?? null,
+    nextFix: next ? { title: next.title, gain: next.gain } : null,
   };
-}
-
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i]!);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
 }

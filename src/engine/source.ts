@@ -5,7 +5,7 @@ import { simpleGit, type SimpleGit } from 'simple-git';
 export interface GitCommit {
   hash: string;
   date: Date;
-  /** Author date as written by git, with the author's own UTC offset (for "favourite hour" style stats). */
+  /** Author date as written by git, with the author's own UTC offset (for time-based stats). */
   iso: string;
   message: string;
   authorName: string;

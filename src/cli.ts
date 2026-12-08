@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     case 'publish': {
       const { source, report } = await openRepo(args.positional[0]);
       const slug = await detectGithubSlug(source.root);
-      const wrapped = await computeWrapped(source, report, { before: beforeFlag(args) });
+      const wrapped = computeWrapped(report, { before: beforeFlag(args) });
       const payload = buildPayload(report, slug, { anonymous: args.flags.has('anonymous'), wrapped });
       if (!args.flags.has('confirm')) {
         if (json) out(JSON.stringify({ preview: true, payload }, null, 2));

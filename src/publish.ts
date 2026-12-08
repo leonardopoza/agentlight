@@ -23,7 +23,7 @@ export interface PublishPayload {
   categories: Array<{ id: string; score: number; weight: number }>;
   checks: Array<{ id: string; status: string }>;
   stack: { packageManager: string | null; agentTools: string[] };
-  wrapped: { archetype: string; aiPercent: number; favoriteHour: number | null; before?: number } | null;
+  wrapped: { archetype: string; aiPercent: number; before?: number } | null;
 }
 
 export async function detectGithubSlug(root: string): Promise<string | null> {
@@ -49,7 +49,7 @@ export function buildPayload(report: Report, slug: string | null, opts: { anonym
     checks: report.checks.map((c) => ({ id: c.id, status: c.status })),
     stack: { packageManager: report.detected.packageManager, agentTools: report.detected.agentTools },
     wrapped: opts.wrapped
-      ? { archetype: opts.wrapped.archetype.id, aiPercent: opts.wrapped.aiPercent, favoriteHour: opts.wrapped.favoriteHour, before: opts.wrapped.before }
+      ? { archetype: opts.wrapped.archetype.id, aiPercent: opts.wrapped.aiPercent, before: opts.wrapped.before }
       : null,
   };
 }
@@ -61,7 +61,7 @@ export function describePayload(p: PublishPayload): string {
     `  score:       ${p.score} (${p.level})`,
     `  categories:  ${p.categories.map((c) => `${c.id} ${c.score}/${c.weight}`).join(', ')}`,
     `  stack:       ${[p.stack.packageManager, ...p.stack.agentTools].filter(Boolean).join(', ') || '—'}`,
-    ...(p.wrapped ? [`  wrapped:     archetype ${p.wrapped.archetype}, ${p.wrapped.aiPercent}% AI commits, favourite hour ${p.wrapped.favoriteHour ?? '—'}`] : []),
+    ...(p.wrapped ? [`  wrapped:     archetype ${p.wrapped.archetype}, ${p.wrapped.aiPercent}% AI commits`] : []),
     'Code, file names and paths are never sent.',
   ].join('\n');
 }

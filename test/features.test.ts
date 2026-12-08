@@ -8,7 +8,8 @@ import { buildPayload, sendPayload } from '../src/publish.js';
 import { findRepos, resolveTarget } from '../src/repos.js';
 import { computeWrapped, pickArchetype } from '../src/wrapped/stats.js';
 import { createWrapped } from '../src/wrapped/index.js';
-import { commit, git, GOOD_REPO, makeRepo, report } from './helpers.js';
+import { LEVEL_COLOR, wrappedTiles } from '../src/wrapped/render.js';
+import { commit, git, GOOD_AGENTS_MD, GOOD_REPO, makeRepo, report } from './helpers.js';
 
 describe('repos by name', () => {
   it('finds repos and resolves them by name', async () => {
@@ -48,16 +49,37 @@ describe('repos by name', () => {
 
 describe('wrapped', () => {
   it('computes stats and archetype from the repo', async () => {
-    const dir = makeRepo({ ...GOOD_REPO, 'src/big.ts': '// TODO: clean up\n'.repeat(50) });
+    const dir = makeRepo(GOOD_REPO);
     commit(dir, { 'src/x.ts': 'export {};\n' }, 'feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>');
     const r = await report(dir);
-    const s = await computeWrapped(new LocalSource(dir), r, { before: 40 });
+    const s = computeWrapped(r, { before: 40 });
     expect(s.before).toBe(40);
-    expect(s.todos).toBeGreaterThanOrEqual(50);
-    expect(s.monster?.file).toBe('src/big.ts');
     expect(s.aiPercent).toBe(50);
-    expect(s.favoriteHour).not.toBeNull();
+    expect(s.hasInstructions).toBe(true);
+    expect(s.brokenRefs).toBe(0);
+    expect(s.checksTotal).toBe(r.checks.filter((c) => c.status !== 'n/a').length);
+    expect(s.checksPassing).toBe(r.checks.filter((c) => c.status === 'pass').length);
+    expect(s.quickGain).toBeLessThanOrEqual(100 - r.score);
     expect(pickArchetype(r).id).toBe('agentlight');
+  });
+
+  it('counts the commands and paths in the instructions that do not exist', async () => {
+    const dir = makeRepo({ ...GOOD_REPO, 'AGENTS.md': GOOD_AGENTS_MD + '\nRun `npm run e2e` and look in `src/legacy/`.\n' });
+    const s = computeWrapped(await report(dir));
+    expect(s.brokenRefs).toBe(2);
+  });
+
+  it('highlights the broken references when there are none, and the points within reach otherwise', async () => {
+    const good = computeWrapped(await report(makeRepo(GOOD_REPO)));
+    expect(wrappedTiles(good)[1]!.highlight).toBe(true);
+    const bad = computeWrapped(await report(makeRepo({ ...GOOD_REPO, 'AGENTS.md': GOOD_AGENTS_MD + '\nRun `npm run e2e`.\n' })));
+    expect(wrappedTiles(bad)[1]!.highlight).toBe(false);
+    expect(wrappedTiles(bad)[2]!.highlight).toBe(true);
+  });
+
+  it('uses one colour per level', () => {
+    expect(Object.keys(LEVEL_COLOR).sort()).toEqual(['agent-friendly', 'agentlight', 'hostile', 'needs-help']);
+    expect(new Set(Object.values(LEVEL_COLOR)).size).toBe(4);
   });
 
   it('generates a valid PNG', async () => {
@@ -79,7 +101,7 @@ describe('publish', () => {
   it('does not include code, paths or file names', async () => {
     const dir = makeRepo({ ...GOOD_REPO, 'src/secret-plan.ts': 'export const plan = "x";\n' });
     const r = await report(dir);
-    const p = buildPayload(r, 'acme/api', { anonymous: false, wrapped: await computeWrapped(new LocalSource(dir), r) });
+    const p = buildPayload(r, 'acme/api', { anonymous: false, wrapped: computeWrapped(r) });
     const json = JSON.stringify(p);
     expect(p.repo).toEqual({ host: 'github.com', slug: 'acme/api' });
     expect(json).not.toContain(dir);

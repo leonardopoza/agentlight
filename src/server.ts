@@ -166,7 +166,7 @@ export function createServer(allowedRoots: string[]): McpServer {
     {
       title: 'Create the repo\'s wrapped',
       description:
-        'Generates a shareable image locally (score, archetype, % of AI commits, favourite hour...) and saves it in the Downloads folder. It sends nothing. If you have applied fixes, pass the previous score in "before" to show the before and after.',
+        'Generates a shareable image locally (score, archetype, checks passing, broken references in the instructions, points within reach, % of AI commits) and saves it in the Downloads folder. It sends nothing. If you have applied fixes, pass the previous score in "before" to show the before and after.',
       inputSchema: z.object({ path: repoField, before: z.number().int().min(0).max(100).optional().describe('Score before the fixes, to show "48 → 86".') }),
       annotations: { title: 'Create wrapped', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -205,7 +205,7 @@ export function createServer(allowedRoots: string[]): McpServer {
       try {
         const { source, report } = await open(path);
         const slug = await detectGithubSlug(source.root);
-        const wrapped = await computeWrapped(source, report, { before });
+        const wrapped = computeWrapped(report, { before });
         const payload = buildPayload(report, slug, { anonymous: !!anonymous, wrapped });
         if (!confirm) {
           return { content: [{ type: 'text', text: `${describePayload(payload)}\n\nNothing has been sent. If the user confirms, call publish_score again with confirm=true.` }] };
