@@ -1,10 +1,8 @@
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LocalSource } from '../src/engine/source.js';
-import { buildPayload, sendPayload } from '../src/publish.js';
 import { findRepos, resolveTarget } from '../src/repos.js';
 import { computeWrapped, pickArchetype } from '../src/wrapped/stats.js';
 import { createWrapped } from '../src/wrapped/index.js';
@@ -97,45 +95,3 @@ describe('wrapped', () => {
   });
 });
 
-describe('publish', () => {
-  it('does not include code, paths or file names', async () => {
-    const dir = makeRepo({ ...GOOD_REPO, 'src/secret-plan.ts': 'export const plan = "x";\n' });
-    const r = await report(dir);
-    const p = buildPayload(r, 'acme/api', { anonymous: false, wrapped: computeWrapped(r) });
-    const json = JSON.stringify(p);
-    expect(p.repo).toEqual({ host: 'github.com', slug: 'acme/api' });
-    expect(json).not.toContain(dir);
-    expect(json).not.toContain('secret-plan');
-    expect(json).not.toContain('src/');
-  });
-
-  it('without a GitHub remote it is published anonymously', async () => {
-    const r = await report(makeRepo(GOOD_REPO));
-    const p = buildPayload(r, null, { anonymous: false });
-    expect(p.anonymous).toBe(true);
-    expect(p.repo).toBeNull();
-  });
-
-  it('without a ranking server it sends nothing and saves the preview', async () => {
-    const r = await report(makeRepo(GOOD_REPO));
-    const res = await sendPayload(buildPayload(r, null, { anonymous: true }), {});
-    expect(res.status).toBe('not-open');
-    if (res.status === 'not-open') expect(JSON.parse(readFileSync(res.savedTo, 'utf8')).schema).toBe('agentlight/publish@1');
-  });
-
-  it('sends to the ranking (test server) when confirmed', async () => {
-    const port = 18787 + Math.floor(Math.random() * 1000);
-    const server = spawn(process.execPath, ['scripts/mock-ranking.mjs'], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
-    await new Promise<void>((resolve) => server.stdout!.once('data', () => resolve()));
-    try {
-      const r = await report(makeRepo(GOOD_REPO));
-      const env = { AGENTLIGHT_API: `http://localhost:${port}`, GITHUB_TOKEN: 'test-token' };
-      const named = await sendPayload(buildPayload(r, 'acme/api', { anonymous: false }), env);
-      expect(named).toMatchObject({ status: 'sent' });
-      const anon = await sendPayload(buildPayload(r, null, { anonymous: true }), { AGENTLIGHT_API: env.AGENTLIGHT_API });
-      expect(anon).toMatchObject({ status: 'sent' });
-    } finally {
-      server.kill();
-    }
-  });
-});

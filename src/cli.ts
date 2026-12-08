@@ -3,23 +3,20 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { analyze, VERSION } from './engine/index.js';
 import { LocalSource } from './engine/source.js';
 import { renderReport } from './format.js';
-import { buildPayload, describePayload, detectGithubSlug, sendPayload } from './publish.js';
 import { defaultSearchRoots, findRepos, resolveTarget } from './repos.js';
 import { AccessError, loadAllowedRoots, resolveRepoRoot } from './security.js';
 import { createServer } from './server.js';
 import { createWrapped } from './wrapped/index.js';
-import { computeWrapped } from './wrapped/stats.js';
 
 const HELP = `agentlight ${VERSION} · Is your repo well set up for AI agents?
 
 Usage (without [repo] the repo in the current folder is used; a name like "argus" also works):
   agentlight analyze [repo] [--json]                   Score from 0 to 100, details and fix plan.
   agentlight wrapped [repo] [--before N] [--out f.png]  Shareable card, generated locally.
-  agentlight publish [repo] [--anonymous] [--confirm]   Preview of what would be published; with --confirm, sends it.
   agentlight repos [folders...]                        Lists the git repos inside those folders.
   agentlight mcp [allowed folders...]                  MCP server (stdio) for Claude, Cursor, etc.
 
-Nothing leaves your machine except with "publish --confirm".`;
+Everything runs on your machine: agentlight never runs your code and never uses the network.`;
 
 interface Args {
   positional: string[];
@@ -83,30 +80,6 @@ async function main(): Promise<void> {
         out(`Wrapped saved to: ${file}`);
         out(`${stats.score}/100 · ${stats.levelLabel} · ${stats.archetype.name}: ${stats.archetype.tagline}`);
         out('It was generated on your machine. Share it wherever you like.');
-      }
-      return;
-    }
-    case 'publish': {
-      const { source, report } = await openRepo(args.positional[0]);
-      const slug = await detectGithubSlug(source.root);
-      const wrapped = computeWrapped(report, { before: beforeFlag(args) });
-      const payload = buildPayload(report, slug, { anonymous: args.flags.has('anonymous'), wrapped });
-      if (!args.flags.has('confirm')) {
-        if (json) out(JSON.stringify({ preview: true, payload }, null, 2));
-        else {
-          out(describePayload(payload));
-          if (!slug && !args.flags.has('anonymous')) out('\nNo GitHub remote (origin) was found, so it would be published anonymously.');
-          out('\nNothing has been sent. To send it, run the command again with --confirm.');
-        }
-        return;
-      }
-      const result = await sendPayload(payload);
-      if (json) out(JSON.stringify(result, null, 2));
-      else if (result.status === 'not-open') out(`The ranking is not open yet, so nothing has been sent.\nWhat would have been sent was saved to: ${result.savedTo}`);
-      else if (result.status === 'sent') out(`Published.${result.url ? ` Your link: ${result.url}` : ''}${result.message ? `\n${result.message}` : ''}`);
-      else {
-        out(result.message);
-        process.exitCode = 1;
       }
       return;
     }

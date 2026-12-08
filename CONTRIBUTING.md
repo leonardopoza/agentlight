@@ -25,7 +25,7 @@ node dist/cli.js analyze .
 
 ## Project rules
 
-- **Read-only and offline.** The analysis does not run the repo's code, does not read outside it and does not use the network. The only exception is `publish --confirm`, and its payload never contains code, paths or file names.
+- **Read-only and offline.** The analysis does not run the repo's code, does not read outside it and does not use the network, with no exceptions.
 - **One check = one PR** with three tests: passes, fails and not applicable.
 - **New checks start as informational** (they do not score) until they are validated against real repos.
 - **The score is versioned** (`spec 2027.1`). Changing weights or scoring checks creates a new version through an RFC.

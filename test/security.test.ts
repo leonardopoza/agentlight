@@ -12,7 +12,7 @@ describe('resolveRepoRoot', () => {
     expect(await resolveRepoRoot(path.join(dir, 'src'), [])).toBe(dir);
   });
 
-  it('rechaza rutas relativas', async () => {
+  it('rejects relative paths', async () => {
     await expect(resolveRepoRoot('src', [])).rejects.toBeInstanceOf(AccessError);
   });
 

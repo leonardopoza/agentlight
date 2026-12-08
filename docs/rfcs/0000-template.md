@@ -26,4 +26,4 @@ What other options were considered and why not.
 
 ## Impact
 
-Changes to existing scores, compatibility of the report and the ranking.
+Changes to existing scores and compatibility of the report.

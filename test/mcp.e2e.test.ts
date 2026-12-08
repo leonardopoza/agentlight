@@ -30,9 +30,8 @@ describe.skipIf(!existsSync(CLI))('MCP server (requires npm run build)', () => {
 
   it('exposes the tools; the analysis ones are read-only', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['analyze_repo', 'check_instructions', 'explain_check', 'generate_wrapped', 'get_fix_plan', 'list_repos', 'publish_score']);
-    for (const t of tools.filter((t) => !['generate_wrapped', 'publish_score'].includes(t.name))) expect(t.annotations?.readOnlyHint).toBe(true);
-    expect(tools.find((t) => t.name === 'publish_score')?.annotations?.openWorldHint).toBe(true);
+    expect(tools.map((t) => t.name).sort()).toEqual(['analyze_repo', 'check_instructions', 'explain_check', 'generate_wrapped', 'get_fix_plan', 'list_repos']);
+    for (const t of tools.filter((t) => t.name !== 'generate_wrapped')) expect(t.annotations?.readOnlyHint).toBe(true);
   });
 
   it('lists the allowed repos and accepts the name', async () => {
@@ -42,26 +41,20 @@ describe.skipIf(!existsSync(CLI))('MCP server (requires npm run build)', () => {
     expect(byName.isError).toBeFalsy();
   });
 
-  it('publish_score without confirm only shows the preview', async () => {
-    const res = await client.callTool({ name: 'publish_score', arguments: { path: repo } });
-    const text = (res.content as Array<{ text: string }>)[0]!.text;
-    expect(text).toContain('Nothing has been sent');
-  });
-
-  it('generate_wrapped devuelve la imagen', async () => {
+  it('generate_wrapped returns the image', async () => {
     const res = await client.callTool({ name: 'generate_wrapped', arguments: { path: repo, before: 40 } });
     const content = res.content as Array<{ type: string; mimeType?: string }>;
     expect(content[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
   }, 30_000);
 
-  it('analiza un repo permitido', async () => {
+  it('analyses an allowed repo', async () => {
     const res = await client.callTool({ name: 'analyze_repo', arguments: { path: repo } });
     const text = (res.content as Array<{ type: string; text: string }>)[0]!.text;
     expect(res.isError).toBeFalsy();
     expect(text).toMatch(/agentlight: \d+\/100/);
   });
 
-  it('devuelve JSON si se pide', async () => {
+  it('returns JSON when asked', async () => {
     const res = await client.callTool({ name: 'analyze_repo', arguments: { path: repo, format: 'json' } });
     const json = JSON.parse((res.content as Array<{ text: string }>)[0]!.text);
     expect(json.score).toBeGreaterThanOrEqual(90);

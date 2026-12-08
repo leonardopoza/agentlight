@@ -1,6 +1,6 @@
 {
   "name": "agentlight",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Scores from 0 to 100 how ready a repository is for AI coding agents, with a fix plan your own agent applies",
   "scripts": {
     "prebuild": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",

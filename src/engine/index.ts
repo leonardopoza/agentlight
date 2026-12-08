@@ -4,7 +4,7 @@ import type { FileSource } from './source.js';
 import { instructionChecks } from './checks/instructions.js';
 import { agentSetupChecks } from './checks/agent-setup.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 
 export const CATEGORIES: Category[] = [
   { id: 'instructions-coverage', name: 'Instructions: presence and coverage', weight: 20 },

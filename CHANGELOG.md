@@ -2,6 +2,13 @@
 
 All notable changes to agentlight are listed here. The project follows [semantic versioning](https://semver.org/); while it is below 1.0, a minor version may change the score or the output.
 
+## 0.3.1 · 2026-12-08
+
+### Removed
+
+- The `publish` command, the `publish_score` MCP tool and the test ranking server. There is no public ranking, so agents no longer offer to publish the score.
+- agentlight now never uses the network, with no exceptions: everything stays on your machine.
+
 ## 0.3.0 · 2026-12-08
 
 ### Wrapped

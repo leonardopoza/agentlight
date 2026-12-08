@@ -4,8 +4,8 @@ agentlight reads other people's repos on the user's machine, so we take seriousl
 
 - reading or writing outside the analysed repo (symlinks, paths, huge files),
 - running code from the analysed repo,
-- making network calls without `publish --confirm`,
-- leaking code, paths, file names or secrets in the publish payload or in the wrapped.
+- making any network call,
+- leaking code, paths, file names or secrets in the report or in the wrapped.
 
 ## How to report
 

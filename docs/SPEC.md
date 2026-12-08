@@ -237,9 +237,8 @@ Messages in English; other languages can be added later through a translation ca
 
 - 100% local, read-only analysis. It does not run the repo's code (except a future `--run` mode, optional and sandboxed).
 - Each analysis saves a summary in `.agentlight/last.json` inside the repo (score, pillars, context lines, false instructions and time), to compute the before and after for the wrapped. It is local, added to `.gitignore` and never sent.
-- The network is only used by `publish --confirm`. The payload contains no code, paths or file names; a test guarantees it.
+- It never uses the network: no telemetry and no uploads.
 - Validated paths: git repo, real path, no escaping through symlinks, optional allowed folders.
-- Ranking: publishing under the repo name requires proving write access to the repo through GitHub; the server recomputes the score.
 
 ## 9. Validation (open benchmark)
 
@@ -257,4 +256,3 @@ Goal for v1: show at least that **applying the fixes does not make** success wor
 - The specification is versioned by date (`2027.1`, `2027.2`...). Changing weights or checks creates a new version.
 - Changes are proposed through an RFC (`docs/rfcs/`): problem, evidence, detection, false positives, impact on the score.
 - Every new check first enters as **informational** (no points) for one version, to measure false positives with real data.
-- The ranking is recomputed when the version changes and always shows the version used.

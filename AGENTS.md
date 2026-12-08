@@ -26,11 +26,9 @@ To analyse a repo from the terminal: `node dist/cli.js analyze /path/to/repo`.
 - `src/security.ts`: path validation (absolute, real, inside a git repo and inside the allowed folders).
 - `src/repos.ts`: lists repos and resolves a name ("argus") to its path.
 - `src/wrapped/`: history stats, archetype and the PNG image (satori + resvg), all local.
-- `src/publish.ts`: the payload that would be published (no code or paths) and sending it, only after confirmation.
 - `src/server.ts`: registers MCP tools and prompts. It only translates between MCP and the engine.
-- `src/cli.ts`: entry point (`analyze`, `wrapped`, `publish`, `repos`, `mcp`).
+- `src/cli.ts`: entry point (`analyze`, `wrapped`, `repos`, `mcp`).
 - `site/start.md` and `site/SKILL.md`: instructions so any agent can use agentlight from a single sentence.
-- `scripts/mock-ranking.mjs`: fake local ranking to test `publish --confirm`.
 - `test/`: tests with temporary repos created by `test/helpers.ts`.
 
 ## Conventions
@@ -44,8 +42,7 @@ To analyse a repo from the terminal: `node dist/cli.js analyze /path/to/repo`.
 
 ## Boundaries
 
-- The only network call allowed is `sendPayload` in `src/publish.ts`, and only after explicit confirmation. The engine never uses the network.
-- The publish payload never contains code, file names or paths; a test checks this.
+- agentlight never uses the network: no telemetry, no uploads, no remote calls. Do not add any.
 - Never read files without going through `FileSource`; it is what prevents leaving the repo through symlinks.
 - MCP tools are read-only: they do not write to disk. Fixes are applied by the user's agent.
 - Never show the value of a detected secret, only where it is.
