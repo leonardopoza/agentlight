@@ -1,0 +1,26 @@
+name: Check proposal
+description: An idea to measure something new or change how something is measured.
+labels: [check-proposal]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What it would measure
+      description: What it detects and which pillar it fits (Verification, Truthfulness, Context, Operable, Guardrails, Disclosure).
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Why does it really help the agent? Studies, data, your own experience. See evidence levels A/B/C in docs/SPEC.md.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: How it would be fixed
+      description: What the user's agent would have to do to pass it.
+  - type: markdown
+    attributes:
+      value: If it changes weights or the score, it will end up in an RFC (docs/rfcs). New checks start as informational.

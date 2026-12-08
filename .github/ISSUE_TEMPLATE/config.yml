@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and beta testers
+    url: https://github.com/leonardopoza/agentlight/discussions
+    about: Questions, ideas and the beta thread go in Discussions.
+  - name: Security vulnerability
+    url: https://github.com/leonardopoza/agentlight/security/advisories/new
+    about: Do not open a public issue. Report it privately.

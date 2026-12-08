@@ -1,0 +1,35 @@
+name: Unfair score / false positive
+description: A check fails (or passes) when it should not.
+labels: [false-positive]
+body:
+  - type: input
+    id: check
+    attributes:
+      label: Check
+      description: The id shown in the report.
+      placeholder: "commands-valid, paths-valid, verify-command…"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why you think it is unfair
+      description: What the report says and what is really in the repo.
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Repo (if public)
+      placeholder: https://github.com/user/repo
+  - type: input
+    id: stack
+    attributes:
+      label: Language and tools
+      placeholder: "Python + uv, pnpm monorepo, Go…"
+  - type: textarea
+    id: details
+    attributes:
+      label: Report excerpt
+      description: The block for that check in `agentlight analyze --json`.
+      render: json
