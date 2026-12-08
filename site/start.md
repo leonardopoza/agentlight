@@ -20,7 +20,7 @@ Talk to the person in their language. Be brief: what matters is the score, the p
 
 ## How to run agentlight
 
-Use `agentlight` if the command exists (`agentlight --help` works). Otherwise use `npx -y github:leonardopoza/agentlight` (the first run takes a minute while it builds). In the steps below, `AR` means either of the two.
+Use `agentlight` if the command exists (`agentlight --help` works). Otherwise use `npx -y agentlight`. In the steps below, `AR` means either of the two.
 
 Run the commands from the repo root. It needs Node.js 20 or later.
 

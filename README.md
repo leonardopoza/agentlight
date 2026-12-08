@@ -1,12 +1,12 @@
 # agentlight
 
-[![CI](https://github.com/leonardopoza/agentlight/actions/workflows/ci.yml/badge.svg)](https://github.com/leonardopoza/agentlight/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-C6F432)](LICENSE) [![spec 2027.1](https://img.shields.io/badge/spec-2027.1-C6F432)](docs/SPEC.md)
+[![npm](https://img.shields.io/npm/v/agentlight)](https://www.npmjs.com/package/agentlight) [![CI](https://github.com/leonardopoza/agentlight/actions/workflows/ci.yml/badge.svg)](https://github.com/leonardopoza/agentlight/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-C6F432)](LICENSE) [![spec 2027.1](https://img.shields.io/badge/spec-2027.1-C6F432)](docs/SPEC.md)
 
 **Is your repo well set up for AI coding agents?** agentlight scores it from 0 to 100 and tells you what to fix first.
 
 The easiest way to use it is to paste this sentence into your agent (Claude Code, Cursor, Codex, Copilot, Gemini CLI...):
 
-> Read https://agentlight.dev/start.md and audit the AI setup of this repo.
+> Read https://raw.githubusercontent.com/leonardopoza/agentlight/main/site/start.md and audit the AI setup of this repo.
 
 The agent analyses the repo, proposes the fixes one by one, measures again and, if you want, creates your wrapped to share.
 
@@ -29,6 +29,8 @@ It also reports (without scoring it) the percentage of commits made with AI.
 **Levels:** 0–39 Hostile to agents · 40–59 Works with help · 60–79 Agent-friendly · 80–100 agentlight.
 
 ## Commands
+
+Run any command with `npx -y agentlight <command>` (Node.js 20 or later), or install it once with `npm install -g agentlight`.
 
 Without `[repo]` the repo in the current folder is used. You can also pass a path or just the repo name, like `argus`: it is looked up under the current folder and then in the usual code folders in your home (`~/code`, `~/dev`, `~/Developer`, `~/projects`, `~/Projects`, `~/src`, `~/repos`, `~/workspace`, `~/work`, `~/git`, `~/GitHub`, `~/Documents`). If your repos live somewhere else, set `AGENTLIGHT_ROOTS` to those folders (separated by `:`) and only they will be searched.
 
@@ -119,7 +121,7 @@ Prompt: `audit-ai-setup` analyses, proposes the quick fixes one by one with your
 ## Next steps
 
 - Real ranking server (verifying with GitHub that the repo is yours).
-- Publish `start.md` and `SKILL.md` at a public URL and the package on npm.
+- Serve `start.md` and `SKILL.md` from agentlight.dev.
 - GitHub Action that warns about outdated instructions on every PR.
 
 ## Contributing
