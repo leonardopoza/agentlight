@@ -1,5 +1,4 @@
 title: "[Beta] "
-labels: []
 body:
   - type: markdown
     attributes:
@@ -44,9 +43,9 @@ body:
     attributes:
       label: Did you apply the proposed fixes?
       options:
-        - All of them
+        - Yes, all of them
         - Some of them
-        - None
+        - No, I did not apply any
     validations:
       required: true
   - type: textarea
