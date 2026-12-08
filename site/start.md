@@ -104,6 +104,12 @@ Say where the image was saved (usually in Downloads).
 
 Summarise the fixes that were not made and how many points they would add.
 
+## Step 6 · Feedback
+
+agentlight is in beta. End by telling the person, once and in one line, that if any check felt wrong or unfair they can say so here: https://github.com/leonardopoza/agentlight/discussions/new?category=beta-feedback
+
+Give them the link only. Do not post anything yourself and do not fill in the form for them.
+
 ## Common errors
 
 | Message | What to do |

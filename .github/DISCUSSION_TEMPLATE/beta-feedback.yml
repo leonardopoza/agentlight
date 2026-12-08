@@ -1,0 +1,62 @@
+title: "[Beta] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying agentlight! Tell us how it went on your repo: what was useful, and above all what felt wrong or unfair.
+
+        Please do not paste code, secrets or private paths. The score and the names of the checks are enough.
+  - type: input
+    id: score
+    attributes:
+      label: Score
+      description: The score and level agentlight gave your repo. If you applied fixes, the before and after.
+      placeholder: "63 · Agent-friendly → 85 · agentlight"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: How did you run it?
+      multiple: true
+      options:
+        - Claude Code
+        - Cursor
+        - Codex
+        - GitHub Copilot
+        - Gemini CLI
+        - Another agent
+        - "Terminal (npx agentlight)"
+        - MCP server
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What felt wrong or unfair?
+      description: A check that failed when it should pass (or the other way round), a fix that made no sense, a confusing message...
+      placeholder: "`paths-valid` says src/legacy/ does not exist, but it is a git submodule."
+    validations:
+      required: true
+  - type: dropdown
+    id: fixes
+    attributes:
+      label: Did you apply the proposed fixes?
+      options:
+        - All of them
+        - Some of them
+        - None
+    validations:
+      required: true
+  - type: textarea
+    id: useful
+    attributes:
+      label: What was useful?
+      description: Optional. What you would keep as it is.
+  - type: input
+    id: stack
+    attributes:
+      label: Repo stack
+      description: Optional. Language, framework and whether it is a monorepo.
+      placeholder: "TypeScript · Next.js · pnpm monorepo"

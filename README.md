@@ -10,10 +10,14 @@ and lets your own agent apply the fixes.
 [![npm](https://img.shields.io/npm/v/agentlight)](https://www.npmjs.com/package/agentlight)
 [![CI](https://github.com/leonardopoza/agentlight/actions/workflows/ci.yml/badge.svg)](https://github.com/leonardopoza/agentlight/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-C6F432)](LICENSE)
+[![Status: beta](https://img.shields.io/badge/status-beta-FFB020)](https://github.com/leonardopoza/agentlight/discussions/categories/beta-feedback)
 
 [What is it](#-what-is-agentlight) · [Quick start](#-quick-start) · [How it works](#%EF%B8%8F-how-it-works) · [What it checks](#-what-it-checks) · [The wrapped](#-the-wrapped) · [Commands](#%EF%B8%8F-commands) · [MCP server](#-use-it-as-an-mcp-server) · [Privacy](#-privacy-and-safety)
 
 </div>
+
+> [!NOTE]
+> **agentlight is in beta and looking for testers.** Run it on one of your repos and tell us what felt wrong or unfair: a check that failed when it should pass, a fix that made no sense, a confusing message. [Share your feedback](https://github.com/leonardopoza/agentlight/discussions/new?category=beta-feedback), it takes two minutes.
 
 ---
 
@@ -277,6 +281,7 @@ node dist/cli.js analyze .    # agentlight scores its own repo
 
 | Topic | Where to read about it |
 |---|---|
+| 🧪 **Beta feedback** | Tried agentlight on your repo? Tell us what felt wrong, unfair or useful in the [beta feedback discussions](https://github.com/leonardopoza/agentlight/discussions/new?category=beta-feedback). |
 | 📘 **Contributing** | How to set up the project, run the tests and open a pull request: [CONTRIBUTING.md](CONTRIBUTING.md). |
 | 📐 **The score** | The principles behind every check and weight: [docs/SPEC.md](docs/SPEC.md). Changes to the score go through an [RFC](docs/rfcs/README.md). |
 | 🏛️ **Governance** | Who maintains the project and how decisions are made: [GOVERNANCE.md](GOVERNANCE.md). |

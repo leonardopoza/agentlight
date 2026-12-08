@@ -15,6 +15,7 @@ agentlight scores from 0 to 100 how well prepared a repo is for AI agents and pr
 2. **Fix:** follow `fixPlan` (`effort: "quick"` first). Propose each change and wait for approval before editing. Use `details` to know which command, path or file fails. If you lack information about the project, ask instead of making it up.
 3. **Measure again** with `analyze --json` and show the before and after.
 4. **Wrapped (optional):** `agentlight wrapped --before <starting score>`. It generates an image locally (Downloads) and sends nothing.
+5. **Feedback:** agentlight is in beta. End with one line telling the person that if any check felt wrong or unfair they can say so at https://github.com/leonardopoza/agentlight/discussions/new?category=beta-feedback. Give the link only; never post for them.
 
 ## Rules
 
