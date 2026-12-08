@@ -174,12 +174,14 @@ The score takes the colour of its level: 🟢 lime from 80, 🟡 amber from 60, 
 npx -y agentlight wrapped
 ```
 
-<img src="docs/images/wrapped-example.png" alt="agentlight wrapped card for this repo" width="100%">
+<img src="docs/images/wrapped-example.png" alt="agentlight wrapped card: payments-api scores 98/100, up 52 points from 46 after applying the fixes" width="100%">
+
+<p align="center"><sub>Example card for a sample repo that went from 46 to 98 after applying the proposed fixes.</sub></p>
 
 It's generated locally and saved to your **Downloads** folder, so it never ends up committed by accident. After applying fixes, show off the jump:
 
 ```bash
-npx -y agentlight wrapped --before 63
+npx -y agentlight wrapped --before 46
 ```
 
 ---
@@ -193,7 +195,7 @@ Use them with `npx -y agentlight <command>`, or install once with `npm install -
 | `analyze [repo]` | Scores the repo and shows the result of every check and the fix plan, sorted by effort and by points. | `npx -y agentlight analyze` |
 | `analyze [repo] --json` | The same analysis as machine-readable JSON, for scripts, CI or agents that process the result. | `npx -y agentlight analyze --json` |
 | `wrapped [repo]` | Creates your shareable card and saves it as a PNG image in your Downloads folder. | `npx -y agentlight wrapped` |
-| `wrapped --before N` | Shows the jump from your previous score to the current one on the card, after applying fixes. | `npx -y agentlight wrapped --before 67` |
+| `wrapped --before N` | Shows the jump from your previous score to the current one on the card, after applying fixes. | `npx -y agentlight wrapped --before 46` |
 | `wrapped --out file.png` | Saves the card wherever you want instead of the Downloads folder. | `npx -y agentlight wrapped --out card.png` |
 
 <details>
