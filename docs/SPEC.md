@@ -1,258 +1,206 @@
-# Scoring specification · spec 2027.1
+# Scoring specification
 
-Status: **frozen for the beta (spec 2027.1)**. Changes are proposed through an RFC: see [docs/rfcs](rfcs/README.md).
-Project: **agentlight** (in this document, "the tool").
+Status: **beta (agentlight 0.4)**. This document describes exactly what the engine in `src/engine/` measures. While agentlight is below 1.0, checks and weights may change in a minor version; every change is listed in the [changelog](../CHANGELOG.md). Larger changes go through an [RFC](rfcs/README.md).
 
 ## 1. What we measure and what we don't
 
-**The question the score answers:** *can a coding agent work well in this repo, without a person explaining and correcting it along the way?*
+**The question the score answers:** *can an AI coding agent work well in this repo, without a person explaining and correcting it along the way?*
 
-**We do measure** what the agent uses during a task:
-- how it checks its own work,
-- whether what we tell it is true,
-- how much context we make it load and whether that context is useful,
-- whether it can set up the project without human intervention,
-- which barriers stop it from doing damage,
-- how knowledge is organised in large repos.
+**We do measure** what an agent uses during a task:
+- whether it gets instructions, and whether they are complete, true and concise,
+- whether it can check its own work, and how fast,
+- whether it has the project's own tools and can set up the project from scratch,
+- how much noise it has to wade through,
+- which limits stop it from doing damage or leaking secrets.
 
-**We don't measure** code quality (coverage, complexity, duplication, vulnerabilities): there are already tools for that. Only what affects the agent's work loop counts.
+**We don't measure** code quality (coverage, complexity, duplication, vulnerabilities): there are already tools for that. A check only belongs here if it changes how an agent works in the repo.
 
-**Nor do we reward** using AI: the percentage of AI commits is informational and never scores.
+**Nor do we reward** using AI: the share of AI commits is informational and never scores.
 
 ## 2. Principles
 
-Every check must be justifiable by at least one of these principles:
+Every check must be justified by at least one of these principles:
 
-| # | Principle | Basis |
+| # | Principle | What it means |
 |---|---|---|
-| P1 | **Verifying beats explaining.** Letting the agent check its own work is what helps most. | ETH study, AGENTS.md documentation |
-| P2 | **Less is more.** Every line of context costs tokens and attention. Only what is non-obvious and actionable. | ETH study, Claude Code documentation |
-| P3 | **Truth matters.** The agent follows the instructions: a false instruction does harm. | ETH study, Claude Code documentation |
-| P4 | **Enforcing beats asking.** What is critical goes in permissions and hooks, not in prose. | Claude Code documentation |
-| P5 | **Progressive disclosure.** What only applies to one part goes where it is loaded only when needed. | Claude Code and AGENTS.md documentation |
-| P6 | **No humans at startup.** The agent cannot log into a dashboard or guess variables. | Practical consensus |
-| P7 | **Tool-neutral.** AGENTS.md as the canonical source; no copies that diverge. | AGENTS.md standard (AAIF) |
-| P8 | **Deterministic and explainable.** Same repo, same score. Every failure comes with why and how to fix it. | Design |
+| P1 | **Verifying beats explaining.** | Letting the agent check its own work helps more than any amount of prose. That is why verification is the heaviest area. |
+| P2 | **Truth matters.** | Agents follow the instructions literally: a command or path that does not exist does real harm. |
+| P3 | **Less is more.** | Every line of context costs tokens and attention. Concrete and short beats long and generic. |
+| P4 | **Enforcing beats asking.** | What is critical goes in permissions, hooks and CI, not only in prose. |
+| P5 | **No humans at startup.** | A cloud agent cannot ask for a variable or click through a dashboard: the environment must be defined. |
+| P6 | **Tool-neutral.** | AGENTS.md as the canonical source, one source of truth, and support for every major agent. |
+| P7 | **Deterministic and explainable.** | Same repo, same score. Every failure says why it matters and how to fix it. |
 
-**An important consequence of P2:** not having an instructions file is **not** penalised in itself. A repo without AGENTS.md but with a good verification loop can score well. A long, generic or false AGENTS.md costs points.
+## 3. Scoring model
 
-## 3. Evidence levels
+**25 checks in 7 areas, 100 points in total:**
 
-Each check declares its level, and its weight reflects it:
+| Area | Weight | Question |
+|---|:---:|---|
+| Instructions: presence and coverage | 15 | Does the agent get instructions, and do they cover what it needs? |
+| Up-to-date instructions | 20 | Is what we tell it true? |
+| Instruction quality | 10 | Is it concise, concrete and a single source of truth? |
+| The agent can check its work | 25 | Can it tell, quickly and on its own, that it has not broken anything? |
+| Agent tooling | 10 | Does it have the project's commands, tools and environment? |
+| Context and noise | 8 | Do we keep useless files out of its way? |
+| Safety and permissions | 12 | Are there limits that enforce themselves, and are secrets out of reach? |
 
-- **A · Empirical study.** There is an experiment backing it, on the outcome or on the agent's behaviour (for example, that it follows what it is told).
-- **B · Official documentation.** Recommended by the tools (Anthropic, AGENTS.md/AAIF, OpenAI, Cursor, GitHub).
-- **C · Practical consensus.** Widespread practice, without a study.
+**Check statuses:** `pass` (100% of its weight), `partial` (the fraction given, 0.5 unless stated), `fail` (0) and `n/a` (does not apply).
 
-In this version: 24% of the weight is A, 56% B and 20% C (80% A or B). Goal: never less than 70% A or B. The project's own benchmark (section 9) will move checks up in level over time.
+**Calculation:** `n/a` checks drop out and the weight of the remaining ones is scaled up proportionally, so the total is always out of 100. Final score = weighted sum, rounded.
 
-## 4. Scoring model
+**Without instructions:** the checks that read the instructions score 0 (not `n/a`), so a repo without them cannot score high. The fix plan then puts "create an AGENTS.md" first.
 
-Six pillars, 100 points:
+**Levels:**
 
-| Pillar | Weight | Question |
-|---|---|---|
-| **V · Verification** | 30 | Can the agent check that it has not broken anything? |
-| **T · Truthfulness** | 20 | Is what we tell it true? |
-| **C · Clean context** | 20 | Do we make it load only what is useful? |
-| **O · Operable** | 12 | Can it set up and run the project without help? |
-| **G · Guardrails** | 12 | Are there limits that enforce themselves? |
-| **D · Progressive disclosure** | 6 | Is partial knowledge loaded only when needed? |
+| Score | Level | Colour | Meaning |
+|:---:|---|---|---|
+| 80–100 | agentlight | Lime | Agents can work here on their own. |
+| 60–79 | Agent-friendly | Amber | Agents work well most of the time; a few fixes away. |
+| 40–59 | Works with help | Orange | Agents need a lot of hand-holding. |
+| 0–39 | Hostile to agents | Red | Agents are working blind. |
 
-**Check statuses:** `pass` (100%), `partial` (the fraction given), `fail` (0), `n/a` (not applicable).
+## 4. Check catalogue
 
-**Calculation:** `n/a` checks drop out of the calculation and their weight is spread proportionally among the ones that apply. Final score = weighted sum, rounded.
+Format: **id · weight** · what it measures · how it decides.
 
-**Special rules:**
-- Without instruction files, pillar **T** is `n/a` (nothing is false) and the **C** checks about instructions pass (no context is wasted). What it does lose is the documented-commands part of **V4** and **O4**.
-- The score is always published with its spec version: `86 · spec 2027.1`. Only scores from the same version are comparable.
+Instruction files recognised: `AGENTS.md`, `CLAUDE.md` (and `.claude/CLAUDE.md`, following `@path` imports), `GEMINI.md`, `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`, `.cursorrules`, `.cursor/rules/*`, `.windsurfrules`, `.windsurf/rules/*` and `.clinerules`. Detection of their content works in English and Spanish.
 
-**Levels** (the final presentation depends on the name; for example, a traffic light):
+### Instructions: presence and coverage (15)
 
-| Score | Level | Meaning |
-|---|---|---|
-| 80–100 | Green | The agent works reliably on its own |
-| 50–79 | Amber | It works, but needs supervision |
-| 0–49 | Red | The agent is flying blind |
+**instructions-exist · 6** · There is an instructions file at the root.
+pass with a root file; partial if there are only files in subfolders; fail with none.
 
-## 5. Check catalogue
+**instructions-sections · 6** · They cover the five essentials: commands, project map, conventions, what not to touch and how to validate a change.
+pass with all five; partial (fraction found) with two or more; fail otherwise.
 
-Format of each one: **id · weight · evidence** · what it measures · how it is detected · thresholds · fix.
+**monorepo-nested · 3** · In a monorepo, each package has its own instructions or is described in the root file.
+pass with half or more covered; partial in proportion; `n/a` if it is not a monorepo.
 
-### V · Verification (30)
+### Up-to-date instructions (20)
 
-**V1 · Single verification command · 8 · B**
-- *Measures:* there is a single non-interactive command that runs lint, types and tests.
-- *Detects:* scripts or targets named `check`, `verify`, `validate`, `ci`, `preflight`, or a script that chains at least two of lint/typecheck/test.
-- *Thresholds:* pass if it exists and chains two or more; partial 0.5 if there are only separate commands; fail if there is nothing.
-- *Fix:* create `check` chaining the existing scripts.
+**commands-valid · 8** · The commands mentioned (`npm run x`, `pnpm x`, `make x`, `just x`…) exist as scripts or targets.
+pass if all exist; partial if at least half exist, or 0.3 if no command is mentioned; fail otherwise.
 
-**V2 · Runnable tests · 6 · B**
-- *Measures:* there are tests and they run with a standard command.
-- *Detects:* a `test` script (or the ecosystem equivalent: `pytest`, `go test`, `cargo test`, `mvn test`, `gradle test`) and test files present.
-- *Thresholds:* pass if both; partial 0.5 if there are tests without a standard command or a command without tests; fail if neither.
-- *Fix:* add the `test` script; if there are no tests, start with the most frequently changed module.
+**paths-valid · 6** · The paths mentioned exist in the repo.
+pass if all exist; partial if 60% or more exist or no path is mentioned; fail otherwise.
 
-**V3 · Fast signals · 5 · B**
-- *Measures:* linter and type checking configured, so the agent gets errors in seconds.
-- *Detects:* eslint/biome/ruff/golangci/clippy configuration and tsc/mypy/pyright (or a language with compile-time types).
-- *Thresholds:* pass both (or whichever applies to the language); partial 0.5 one; fail neither.
+**tech-consistency · 3** · The package manager, test runner, linter and ORM mentioned match the real ones (lockfile and dependencies).
+pass with no contradictions; partial with one; fail with more.
 
-**V4 · Verification documented for the agent · 4 · A**
-- *Measures:* the agent knows what to run to check its work.
-- *Detects:* the V1/V2 commands appear in the instructions file. Without instructions: partial if the scripts use standard names (`test`, `lint`), which agents try by default.
-- *Thresholds:* pass documented; partial 0.5 discoverable by standard name; fail neither.
+**instructions-staleness · 3** · The instructions have kept up with the code.
+fail with more than 100 code commits and 90 days since the last edit; partial with more than 30 commits and 30 days, or two or more new top-level folders not mentioned; pass otherwise.
 
-**V5 · Single test · 3 · C**
-- *Measures:* the agent can run a single test or file without running the whole suite.
-- *Detects:* documented in the instructions, or a runner that supports it by path (vitest, jest, pytest, go test, cargo test).
-- *Thresholds:* pass documented; partial 0.5 possible but not documented; fail neither.
+### Instruction quality (10)
 
-**V6 · CI that verifies · 4 · C**
-- *Measures:* the same verification runs on every PR, so whatever the agent breaks does not reach main.
-- *Detects:* a CI workflow with a PR trigger that runs test or check.
-- *Thresholds:* pass; partial 0.5 if there is CI without a PR trigger or without tests; fail without CI.
+**instructions-size · 3** · The main file has a reasonable size.
+pass from 20 to 400 non-empty lines; partial from 10 to 19 or from 401 to 800; fail below 10 or above 800.
 
-### T · Truthfulness (20) · `n/a` without instruction files
+**instructions-specific · 4** · Concrete rules (files, commands, libraries), not filler like "write clean code".
+pass with at most one generic phrase and enough concrete references; fail with four or more generic phrases or very few references; partial in between.
 
-**T1 · Commands mentioned exist · 7 · A**
-- *Detects:* every command from the known runners (npm/pnpm/yarn/bun, make, just, uv, poetry, cargo, go) in code blocks and inline code, checked against scripts, targets and dependency binaries.
-- *Thresholds:* pass all; proportional partial if fewer than half fail; fail otherwise.
+**multi-tool-consistency · 3** · When there are instructions for several tools, one is the source and the others import it or are symlinks.
+pass if they reuse the main file; partial if they are independent; fail if they contradict each other; `n/a` with a single tool.
 
-**T2 · Paths mentioned exist · 5 · A**
-- *Detects:* paths in inline code and relative links; only those with a known extension or whose first folder exists are judged; suffix examples (`.test.ts`) and bare names that are not known configuration files are ignored.
-- *Thresholds:* as T1.
+### The agent can check its work (25)
 
-**T3 · Technology mentioned matches · 4 · A**
-- *Detects:* package manager (lockfile, `packageManager`), test runner, linter/formatter, ORM and runtime version mentioned versus the real ones.
-- *Thresholds:* pass without contradictions; partial 0.5 with one; fail with two or more.
+**verify-command · 6** · A single command (`check`, `verify`, `ci`…) that runs lint, types and tests, documented in the instructions.
+pass if it exists and is documented; partial 0.6 if it exists but is not documented; partial 0.5 if the instructions list the parts separately; fail otherwise.
 
-**T4 · No contradictions between files · 4 · B**
-- *Detects:* between AGENTS.md, CLAUDE.md, GEMINI.md, Cursor/Copilot rules and nested AGENTS.md files: a different package manager, a different test command, paths in one that do not exist in another.
-- *Thresholds:* pass; partial 0.5 if there are independent files with no contradiction detected; fail with a contradiction.
+**single-test-documented · 4** · The instructions explain how to run a single test or file.
+pass or fail.
 
-*Informational (does not score):* the age of the instructions relative to the code (commits and new folders since the last edit). It is a useful signal but without evidence of impact.
+**agent-hooks · 5** · Hooks that run formatting or lint after every agent edit (Claude Code, Cursor).
+pass with agent hooks; partial with git hooks only (Husky, lefthook, pre-commit); fail with none.
 
-### C · Clean context (20)
+**ci-verifies · 5** · CI runs the tests or the verification command on every pull request.
+pass if it does; partial if CI exists but only runs on push or does not run checks; fail without CI. GitHub Actions, GitLab CI, CircleCI, Azure Pipelines, Bitbucket Pipelines, Jenkins and Buildkite are recognised.
 
-**C1 · Context budget · 5 · B**
-- *Measures:* what the agent loads in **every** session: root file, `@` imports and rules without `paths`.
-- *Thresholds:* pass ≤ 200 lines (~2,500 tokens); partial 0.5 up to 400; fail above that. Without instructions: pass.
-- *Fix:* move partial knowledge to path-scoped rules or skills; remove what is not actionable.
+**fast-feedback · 5** · A linter and type checking are configured, so the agent gets errors in seconds.
+pass with both; partial with one; fail with neither; `n/a` without source code. Go and Rust count as linted and typed by their toolchain.
 
-**C2 · No summaries or README duplicates · 4 · A**
-- *Detects:* summary or overview sections longer than N lines and high sentence overlap with the README.
-- *Thresholds:* pass with no long summary and no overlap; partial 0.5 one of the two; fail both.
+### Agent tooling (10)
 
-**C3 · Concreteness · 5 · B**
-- *Measures:* verifiable instructions (commands, paths, specific libraries) versus generic phrases ("write clean code", "follow best practices", "you are an expert").
-- *Detects:* density of concrete references per line and a list of generic patterns in English and Spanish.
-- *Thresholds:* pass high density and ≤ 1 generic phrase; fail ≥ 4 generic phrases or very low density; partial otherwise.
+**custom-commands · 4** · Project-specific commands, skills, subagents or prompts (`.claude/commands|skills|agents`, `.cursor/commands`, `.github/prompts`, `.github/agents`, `.codex/prompts`, `.gemini/commands`).
+pass with at least one; fail with none.
 
-**C4 · A single source of truth · 3 · B**
-- *Measures:* if there are several tools, one canonical source (AGENTS.md) and the rest as a symlink or minimal import. Claude Code already reads AGENTS.md directly.
-- *Thresholds:* pass; partial 0.5 independent copies without contradiction; fail if they contradict each other (in addition to T4).
+**mcp-documented · 3** · Shared MCP servers (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) are explained in the instructions.
+pass if all are mentioned; partial if some are; fail if none are; `n/a` without shared MCP configuration.
 
-**C5 · No rules the tools already enforce · 1 · C**
-- *Detects:* style rules in prose already covered by configuration (indentation, quotes or semicolons with Prettier/Biome/EditorConfig present).
-- *Thresholds:* pass; fail if there are duplicates (with the concrete list).
+**cloud-agent-env · 3** · Cloud agents can set up the project from scratch: a devcontainer, `copilot-setup-steps.yml`, `.cursor/environment.json` or a setup script, plus an env template (`.env.example`) when the project uses env vars.
+pass with both; partial with only one of them; fail with neither.
 
-**C6 · Noise-free repo · 2 · C**
-- *Detects:* committed builds (`dist/`, `.next/`, minified files, sourcemaps), text files larger than 500 KB and massive fixtures not excluded from the agent.
-- *Thresholds:* pass; partial 0.5 little noise; fail a lot of noise.
+### Context and noise (8)
 
-### O · Operable (12)
+**generated-files · 5** · No builds, minified bundles, source maps or text files over 500 KB committed.
+pass with none; fail with more than 20 generated or 10 heavy files; partial otherwise.
 
-**O1 · Reproducible environment · 4 · C**
-- *Detects:* committed lockfile and pinned runtime version (`.nvmrc`, `.python-version`, `.tool-versions`, `engines`, `rust-toolchain`, `go.mod`).
-- *Thresholds:* pass both; partial 0.5 one; fail neither.
+**agent-ignore · 3** · When there are 20 or more data or fixture files, they are excluded from the agent (`permissions.deny` `Read(...)`, `.cursorignore`, `.geminiignore`, `.aiexclude`, `.codeiumignore`).
+pass if excluded; partial below 200 files; fail from 200; `n/a` below 20.
 
-**O2 · Startup without manual steps · 3 · C**
-- *Detects:* a setup command (`setup`/`bootstrap`, Makefile, devcontainer or docker-compose if there are services) and the absence of human steps in the README/instructions ("log into the dashboard", "ask for access to").
-- *Thresholds:* pass; partial 0.5 setup possible but with manual steps; fail with no way to start.
+### Safety and permissions (12)
 
-**O3 · Environment variables documented · 3 · C**
-- *Detects:* variables the code reads (`process.env.X`, `os.environ`, `os.Getenv`, `env::var`) versus `.env.example` or documentation.
-- *Thresholds:* pass all documented; proportional partial; fail none; `n/a` if the code reads no variables.
+**permissions-configured · 3** · Shared permissions for each agent the repo uses: Claude Code (`.claude/settings.json`), Cursor (`.cursor/cli.json`), Gemini CLI (`.gemini/settings.json`) and Codex (`.codex/config.toml`).
+Each tool scores 1 with allow and deny lists (for Codex, an approval policy and a sandbox other than full access), 0.5 with only one side and 0 with none; the check takes the average. `n/a` if none of these agents is used.
 
-**O4 · Essential commands discoverable · 2 · B**
-- *Measures:* install, run, test and lint, discoverable by standard name or documented.
-- *Thresholds:* pass all four; proportional partial.
+**dangerous-scripts-flagged · 2** · Scripts that look dangerous (deploy, release, publish, reset, drop…) are forbidden in the instructions or in `permissions.deny`.
+pass if all are flagged; partial if some are; fail if none are; `n/a` without dangerous scripts.
 
-### G · Guardrails (12)
+**no-secrets-in-agent-config · 2** · No keys or tokens in the instructions, MCP configuration or agent settings.
+pass or fail. Only the file and the kind of secret are reported, never the value.
 
-**G1 · Agent permissions defined · 4 · B**
-- *Detects:* allow/deny lists in `.claude/settings.json`; approval or sandbox policies in `.codex/config.toml`; equivalents from other tools as they appear.
-- *Thresholds:* pass allow + deny; partial 0.5 only one; fail neither. `n/a` if the repo has no shared configuration for any tool that supports permissions.
+**local-settings-ignored · 2** · Personal settings (`CLAUDE.local.md`, `.claude/settings.local.json`) are not committed.
+pass or fail; `n/a` if the repo does not use Claude Code settings.
 
-**G2 · Dangerous actions blocked · 3 · B**
-- *Detects:* scripts that look dangerous (deploy, publish, release, reset, drop, prod...) and whether they are in deny rules or `PreToolUse` hooks. Only mentioning them in prose counts as partial (P4).
-- *Thresholds:* pass all blocked; partial 0.5 flagged in prose; fail not flagged; `n/a` if there are none.
+**secrets-protected · 3** · Env files are out of git and out of the agent's reach.
+fail if an env file (other than a template) is committed or `.env` is not in `.gitignore`; partial if it is ignored by git but the agent can read it; pass if it is also blocked for the agent (`Read(...)` in `permissions.deny` or an agent ignore file); `n/a` if the repo does not use env files.
 
-**G3 · Quality hooks · 2 · B**
-- *Detects:* agent hooks that format or lint after editing; git hooks (husky, lefthook, pre-commit) count as partial.
+## 5. Report
 
-**G4 · No secrets or personal settings · 3 · B**
-- *Detects:* secret patterns in instruction files, `.mcp.json` and agent settings; committed personal settings (`CLAUDE.local.md`, `settings.local.json`). The value of the secret is never shown.
-- *Thresholds:* pass; fail on any finding.
-
-### D · Progressive disclosure (6)
-
-**D1 · Monorepos: per-package context · 3 · B**
-- *Detects:* workspace packages (declared in `workspaces`, `pnpm-workspace.yaml`, `go.work`, Cargo's `[workspace]`) with their own AGENTS.md or path-scoped rules.
-- *Thresholds:* pass ≥ 50% covered; proportional partial; `n/a` if it is not a monorepo.
-
-**D2 · Procedures outside the root file · 3 · B**
-- *Detects:* long step lists (more than 8) in the root file, which should be a skill or a command; and whether there are skills/commands for repeated tasks.
-- *Thresholds:* pass with no long procedures in the root; partial 0.5 with one; fail with several. `n/a` without instructions.
-
-## 6. Ecosystems supported in v1
-
-JavaScript/TypeScript (npm, pnpm, yarn, bun), Python (uv, poetry, pip), Go, Rust. Java/Kotlin and others in later versions. A check that cannot evaluate an ecosystem returns `n/a`, never a failure.
-
-## 7. Report
-
-JSON output with a published schema (`report.schema.json`):
+`agentlight analyze --json` returns:
 
 ```json
 {
-  "spec": "2027.1",
-  "tool": { "name": "…", "version": "1.0.0" },
+  "tool": { "name": "agentlight", "version": "0.4.0" },
+  "repo": { "root": "/path/to/my-app", "name": "my-app" },
+  "generatedAt": "2026-12-09T10:00:00.000Z",
   "score": 72,
-  "level": "amber",
-  "pillars": [{ "id": "V", "score": 24, "weight": 30 }],
+  "level": "agent-friendly",
+  "levelLabel": "Agent-friendly",
+  "categories": [{ "id": "verification", "name": "The agent can check its work", "weight": 25, "maxPoints": 25, "points": 15, "score": 15 }],
   "checks": [{
-    "id": "T1", "pillar": "T", "status": "partial", "points": 4.2, "maxPoints": 7,
-    "evidence": "A", "message": "…", "details": ["…"],
-    "fix": { "description": "…", "effort": "quick" }
+    "id": "ci-verifies", "category": "verification", "title": "CI verifies every pull request",
+    "status": "partial", "score": 0.5, "maxPoints": 5, "points": 2.5,
+    "message": "…", "details": ["…"], "fix": { "description": "…", "effort": "quick" }
   }],
-  "fixPlan": [{ "checkId": "T1", "gain": 3, "effort": "quick", "description": "…" }],
-  "info": { "aiCommitsPercent": 38, "instructionsAgeDays": 120 }
+  "fixPlan": [{ "checkId": "ci-verifies", "title": "…", "gain": 3, "effort": "quick", "description": "…" }],
+  "aiUsage": { "commitsAnalyzed": 120, "aiCommits": 34, "percent": 28, "tools": ["Claude"] },
+  "detected": { "instructionFiles": ["AGENTS.md"], "agentTools": ["Claude Code"], "packageManager": "pnpm" }
 }
 ```
 
-Messages in English; other languages can be added later through a translation catalogue (not text in the code). Detection of instruction content works in English and Spanish from v1.
+In `checks`, `score` is the fraction obtained (0 to 1) and `points` its weight after scaling. In `categories`, `score` is the area's result out of its `weight`. The fix plan lists quick fixes first, then by points gained.
 
-## 8. Privacy and security
+## 6. Privacy and security
 
-- 100% local, read-only analysis. It does not run the repo's code (except a future `--run` mode, optional and sandboxed).
-- Each analysis saves a summary in `.agentlight/last.json` inside the repo (score, pillars, context lines, false instructions and time), to compute the before and after for the wrapped. It is local, added to `.gitignore` and never sent.
+- 100% local and read-only. It reads files and the git history; it never runs the repo's code and never writes to the repo.
 - It never uses the network: no telemetry and no uploads.
-- Validated paths: git repo, real path, no escaping through symlinks, optional allowed folders.
+- Paths are validated: only git repos, real paths, no escaping through symlinks, files over 1 MB skipped, and optional allowed folders.
+- Secrets are never shown, only the file where they are.
 
-## 9. Validation (open benchmark)
+## 7. Validation (planned)
 
-So that the score is not just an opinion:
-1. A set of 20–30 varied public repos, with 5–10 real tasks each (resolved issues with tests that verify them). It can start from the ETH study's open benchmark.
-2. Each repo in two configurations: as is, and after applying the fixes the tool proposes.
-3. Agents: at least two (for example, Claude Code and Codex in non-interactive mode).
+So that the score is not just an opinion, the plan for 1.0 is an open benchmark:
+1. A set of 20–30 varied public repos, with 5–10 real tasks each (resolved issues with tests that verify them).
+2. Each repo in two configurations: as is, and after applying the fixes agentlight proposes.
+3. At least two agents (for example, Claude Code and Codex in non-interactive mode).
 4. Metrics: tasks solved, token cost and steps.
-5. Data, code and results are published. The weights of the next spec version are adjusted with them, and checks that show impact move up to evidence A.
+5. Data, code and results published, and weights adjusted with them.
 
-Goal for v1: show at least that **applying the fixes does not make** success worse and reduces cost. Medium-term goal: that the score correlates with success.
+Goal: show that applying the fixes does not make success worse and reduces cost, and in the medium term that the score correlates with success. Beta feedback in [Discussions](https://github.com/leonardopoza/agentlight/discussions/categories/beta-feedback) feeds the first adjustments.
 
-## 10. Governance of the criteria
+## 8. Governance of the criteria
 
-- The specification is versioned by date (`2027.1`, `2027.2`...). Changing weights or checks creates a new version.
-- Changes are proposed through an RFC (`docs/rfcs/`): problem, evidence, detection, false positives, impact on the score.
-- Every new check first enters as **informational** (no points) for one version, to measure false positives with real data.
+- Changes to weights or checks are listed in the changelog and change the minor version (before 1.0) or the major version (from 1.0).
+- Larger changes are proposed through an RFC (`docs/rfcs/`): problem, evidence, detection, false positives and impact on the score.
+- From 1.0, every new check first enters as informational (no points) for one version, to measure false positives with real data.

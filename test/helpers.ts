@@ -129,4 +129,7 @@ export const GOOD_REPO: Files = {
     hooks: { PostToolUse: [{ matcher: 'Edit|Write', hooks: [{ type: 'command', command: 'pnpm lint --fix' }] }] },
   }, null, 2),
   '.claude/commands/new-endpoint.md': 'Create an endpoint in src/orders following the conventions in AGENTS.md.\n',
+  '.github/workflows/ci.yml': 'name: CI\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm check\n',
+  '.devcontainer/devcontainer.json': JSON.stringify({ image: 'mcr.microsoft.com/devcontainers/typescript-node:22', postCreateCommand: 'pnpm install' }, null, 2),
+  '.env.example': 'DATABASE_URL=postgres://user:password@localhost:5432/acme\n',
 };

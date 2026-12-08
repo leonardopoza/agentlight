@@ -126,6 +126,100 @@ describe('safety', () => {
   });
 });
 
+describe('verification loop', () => {
+  const without = (...keys: string[]) => Object.fromEntries(Object.entries(GOOD_REPO).filter(([k]) => !keys.includes(k)));
+
+  it('CI: passes when it runs the checks on pull requests', async () => {
+    expect(check(await report(makeRepo(GOOD_REPO)), 'ci-verifies').status).toBe('pass');
+  });
+
+  it('CI: fails without CI and is partial when it only runs on push', async () => {
+    expect(check(await report(makeRepo(without('.github/workflows/ci.yml'))), 'ci-verifies').status).toBe('fail');
+    const pushOnly = 'on:\n  push:\n    branches: [main]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pnpm test\n';
+    expect(check(await report(makeRepo({ ...GOOD_REPO, '.github/workflows/ci.yml': pushOnly })), 'ci-verifies').status).toBe('partial');
+  });
+
+  it('fast feedback: passes with a linter and types, partial with only one', async () => {
+    expect(check(await report(makeRepo(GOOD_REPO)), 'fast-feedback').status).toBe('pass');
+    const pkg = JSON.parse(GOOD_REPO['package.json']!);
+    delete pkg.devDependencies.typescript;
+    const r = await report(makeRepo({ ...GOOD_REPO, 'package.json': JSON.stringify(pkg) }));
+    expect(check(r, 'fast-feedback').status).toBe('partial');
+    expect(check(r, 'fast-feedback').message).toContain('type checking');
+  });
+
+  it('fast feedback: fails with neither, and is n/a without code', async () => {
+    expect(check(await report(makeRepo({ 'AGENTS.md': GOOD_AGENTS_MD, 'app.js': 'x' })), 'fast-feedback').status).toBe('fail');
+    expect(check(await report(makeRepo({ 'README.md': '# Docs' })), 'fast-feedback').status).toBe('n/a');
+  });
+});
+
+describe('cloud agents', () => {
+  it('passes with a devcontainer and an env template', async () => {
+    expect(check(await report(makeRepo(GOOD_REPO)), 'cloud-agent-env').status).toBe('pass');
+  });
+
+  it('is partial without the env template and fails with nothing', async () => {
+    const noTemplate = Object.fromEntries(Object.entries(GOOD_REPO).filter(([k]) => k !== '.env.example'));
+    expect(check(await report(makeRepo(noTemplate)), 'cloud-agent-env').status).toBe('partial');
+    const nothing = Object.fromEntries(Object.entries(noTemplate).filter(([k]) => k !== '.devcontainer/devcontainer.json'));
+    expect(check(await report(makeRepo(nothing)), 'cloud-agent-env').status).toBe('fail');
+  });
+
+  it('accepts the Copilot coding agent setup steps', async () => {
+    const files = Object.fromEntries(Object.entries(GOOD_REPO).filter(([k]) => k !== '.devcontainer/devcontainer.json'));
+    const r = await report(makeRepo({ ...files, '.github/workflows/copilot-setup-steps.yml': 'jobs:\n  copilot-setup-steps:\n    steps:\n      - run: pnpm install\n' }));
+    expect(check(r, 'cloud-agent-env').status).toBe('pass');
+  });
+});
+
+describe('secrets', () => {
+  it('passes when .env is ignored by git and blocked for the agent', async () => {
+    expect(check(await report(makeRepo(GOOD_REPO)), 'secrets-protected').status).toBe('pass');
+  });
+
+  it('is partial when the agent can still read .env', async () => {
+    const settings = JSON.parse(GOOD_REPO['.claude/settings.json']!);
+    settings.permissions.deny = ['Bash(pnpm deploy:prod:*)'];
+    const r = await report(makeRepo({ ...GOOD_REPO, '.claude/settings.json': JSON.stringify(settings) }));
+    expect(check(r, 'secrets-protected').status).toBe('partial');
+  });
+
+  it('fails when an env file is committed, without showing its content', async () => {
+    const r = await report(makeRepo({ ...GOOD_REPO, '.env.production': 'API_KEY=super-secret-value-123\n' }));
+    const c = check(r, 'secrets-protected');
+    expect(c.status).toBe('fail');
+    expect(JSON.stringify(c)).toContain('.env.production');
+    expect(JSON.stringify(c)).not.toContain('super-secret-value-123');
+  });
+
+  it('is n/a when the repo does not use env files', async () => {
+    expect(check(await report(makeRepo({ 'AGENTS.md': GOOD_AGENTS_MD, 'index.js': 'x' })), 'secrets-protected').status).toBe('n/a');
+  });
+});
+
+describe('permissions for other agents', () => {
+  it('understands Codex: sandbox and approval policy pass, full access does not', async () => {
+    const base = { 'AGENTS.md': GOOD_AGENTS_MD, 'index.js': 'x' };
+    const ok = await report(makeRepo({ ...base, '.codex/config.toml': 'approval_policy = "on-request"\nsandbox_mode = "workspace-write"\n' }));
+    expect(check(ok, 'permissions-configured').status).toBe('pass');
+    const open = await report(makeRepo({ ...base, '.codex/config.toml': 'approval_policy = "never"\nsandbox_mode = "danger-full-access"\n' }));
+    expect(check(open, 'permissions-configured').status).toBe('partial');
+  });
+
+  it('understands Cursor: fails without permissions in .cursor/cli.json', async () => {
+    const base = { 'AGENTS.md': GOOD_AGENTS_MD, '.cursor/rules/main.mdc': 'Use pnpm.\n' };
+    expect(check(await report(makeRepo(base)), 'permissions-configured').status).toBe('fail');
+    const r = await report(makeRepo({ ...base, '.cursor/cli.json': JSON.stringify({ permissions: { allow: ['Shell(pnpm test)'], deny: ['Read(.env*)'] } }) }));
+    expect(check(r, 'permissions-configured').status).toBe('pass');
+  });
+
+  it('recognises Copilot custom agents as project-specific tooling', async () => {
+    const r = await report(makeRepo({ 'AGENTS.md': GOOD_AGENTS_MD, '.github/agents/reviewer.agent.md': 'Review PRs.\n' }));
+    expect(check(r, 'custom-commands').status).toBe('pass');
+  });
+});
+
 describe('noise', () => {
   it('detects committed builds', async () => {
     const r = await report(makeRepo({ ...GOOD_REPO, 'dist/index.js': 'x', 'dist/index.js.map': 'x' }));

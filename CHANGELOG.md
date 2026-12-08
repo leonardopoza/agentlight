@@ -2,6 +2,31 @@
 
 All notable changes to agentlight are listed here. The project follows [semantic versioning](https://semver.org/); while it is below 1.0, a minor version may change the score or the output.
 
+## 0.4.0 · 2026-12-09
+
+This version changes the score of most repos: verification and safety weigh more, and instructions alone weigh less.
+
+### Scoring
+
+- New weights. The agent can check its work: 15 → **25**. Safety and permissions: 7 → **12**. Instructions: presence and coverage 20 → 15, up-to-date 25 → 20 and quality 15 → 10. Agent tooling (10) and context and noise (8) stay the same.
+- Four new checks, for 25 in total:
+  - **CI verifies every pull request** (`ci-verifies`): CI runs the tests or the verification command on every PR.
+  - **Linter and type checking configured** (`fast-feedback`): feedback for the agent in seconds.
+  - **Reproducible environment for cloud agents** (`cloud-agent-env`): a devcontainer, Copilot setup steps or similar, plus an `.env.example`.
+  - **Environment files kept away from git and the agent** (`secrets-protected`): `.env` in `.gitignore` and blocked for the agent.
+- Permissions now cover Codex (`.codex/config.toml`), Cursor (`.cursor/cli.json`) and Gemini CLI (`.gemini/settings.json`), not only Claude Code.
+- Project-specific tooling also recognises Copilot custom agents (`.github/agents/`) and Gemini CLI commands (`.gemini/commands/`).
+- "Personal settings kept out of the repo" moves from agent tooling to safety.
+
+### Docs
+
+- `docs/SPEC.md` is rewritten to describe exactly what the engine measures: 7 areas, 25 checks, their thresholds and the report format.
+- The README and the agent instructions reflect the new checks.
+
+### Development
+
+- Developing agentlight needs Node.js 22.12 or later (Vitest 5). agentlight itself still runs on Node.js 20, and CI checks it.
+
 ## 0.3.1 · 2026-12-08
 
 ### Removed

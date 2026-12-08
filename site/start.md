@@ -80,7 +80,9 @@ Guidelines for the most common fixes:
 - **AGENTS.md**: real commands (take them from `package.json`, `Makefile`...), a folder map, conventions, what not to touch and how to validate a change. Concrete, no generic phrases. If they use Claude Code, a `CLAUDE.md` with a single line `@AGENTS.md`.
 - **Commands or paths that do not exist**: fix them in the instructions; do not create scripts to make them match unless the person asks.
 - **Verification script**: a `check` that chains lint, types and tests using the scripts that already exist.
-- **Permissions and hooks** (`.claude/settings.json`): allow what is safe (tests, lint), deny deploys, deletions and reading `.env`.
+- **Permissions and hooks** (`.claude/settings.json`, `.cursor/cli.json`, `.codex/config.toml`…): allow what is safe (tests, lint), deny deploys, deletions and reading `.env`.
+- **CI**: a workflow that runs on `pull_request` and executes the verification command.
+- **Cloud agents**: a `.devcontainer/devcontainer.json` (or `.github/workflows/copilot-setup-steps.yml`) that installs the dependencies, and a `.env.example` with variable names and dummy values, never real ones.
 
 ## Step 3 · Measure again
 

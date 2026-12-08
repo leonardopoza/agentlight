@@ -11,7 +11,7 @@ Thanks for lending a hand. Issues and PRs are welcome in English or Spanish.
 
 ## Setting up the project
 
-You need Node.js 20 or later and git.
+You need git and Node.js 22.12 or later to develop (the test runner needs it). agentlight itself runs on Node.js 20 or later, and CI checks both.
 
 ```bash
 git clone https://github.com/leonardopoza/agentlight.git
@@ -27,8 +27,8 @@ node dist/cli.js analyze .
 
 - **Read-only and offline.** The analysis does not run the repo's code, does not read outside it and does not use the network, with no exceptions.
 - **One check = one PR** with three tests: passes, fails and not applicable.
-- **New checks start as informational** (they do not score) until they are validated against real repos.
-- **The score is versioned** (`spec 2027.1`). Changing weights or scoring checks creates a new version through an RFC.
+- **The score is versioned with the package.** Changing weights or checks creates a new minor version (before 1.0) and is listed in the [changelog](CHANGELOG.md); larger changes go through an RFC.
+- **From 1.0, new checks start as informational** (they do not score) until they are validated against real repos.
 
 ## Workflow
 

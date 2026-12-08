@@ -1,4 +1,5 @@
 import type { CheckDefinition } from '../types.js';
+import type { RepoContext } from '../context.js';
 import { extractCommandCandidates } from '../context.js';
 import { fail, na, noInstructions, parseRunnerCommand, partial, pass, plural } from './helpers.js';
 
@@ -23,6 +24,22 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
 const DANGEROUS_SCRIPT = /(deploy|release|publish|prod|production|reset|drop|destroy|nuke|purge|wipe|truncate|rollback)/i;
 const HARMLESS_SCRIPT = /^(pre|post)|prepare|build|test|lint|check|preview|dry|local|dev|start|serve|watch|notes|changelog/i;
 
+const CI_FILES = /^(\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.yml|\.circleci\/config\.yml|azure-pipelines\.yml|bitbucket-pipelines\.yml|Jenkinsfile|\.buildkite\/pipeline\.ya?ml)$/;
+const CI_RUNS_CHECKS = /\b(npm|pnpm|yarn|bun)( run)? (test|check|verify|validate|ci|lint|typecheck)\b|\b(npx )?(vitest|jest|mocha|playwright test|pytest|tox|nox|go test|go vet|cargo test|cargo clippy|mvn (-\S+ )*(test|verify)|gradlew? (test|check|build)|dotnet test|rspec|phpunit|make (test|check|ci|verify)|just (test|check|ci))\b/i;
+const CODE_FILE = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|rb|php|cs|swift|dart|vue|svelte|scala|ex|exs|c|cc|cpp|h|hpp)$/i;
+const TYPED_PROJECT_FILES = ['go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Package.swift', 'pubspec.yaml'];
+const ENV_FILE = /(^|\/)\.env(\.[\w-]+)?$/;
+const ENV_TEMPLATE = /(^|\/)\.env\.(example|sample|template|dist|defaults)$/;
+const ENV_LIBS = ['dotenv', 'python-dotenv', '@t3-oss/env-nextjs', '@t3-oss/env-core', 'envalid', 'pydantic-settings', 'django-environ'];
+const AGENT_IGNORE_FILES = ['.cursorignore', '.geminiignore', '.aiexclude', '.codeiumignore', '.aiderignore'];
+
+/** Whether the repo relies on environment variables: a template, a dotenv-style library or `.env` in .gitignore. */
+async function usesEnvFiles(ctx: RepoContext): Promise<boolean> {
+  if (ctx.files.some((f) => ENV_TEMPLATE.test(f) || ENV_FILE.test(f))) return true;
+  if (ENV_LIBS.some((d) => ctx.deps.has(d))) return true;
+  return /^\s*\/?\.env\b/m.test((await ctx.read('.gitignore')) ?? '');
+}
+
 function hasHooks(settings: Record<string, unknown> | null): boolean {
   const hooks = settings?.['hooks'];
   return !!hooks && typeof hooks === 'object' && Object.keys(hooks as object).length > 0;
@@ -32,6 +49,46 @@ function permissionLists(settings: Record<string, unknown> | null): { allow: str
   const p = (settings?.['permissions'] ?? {}) as Record<string, unknown>;
   const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
   return { allow: arr(p['allow']), deny: arr(p['deny']), ask: arr(p['ask']) };
+}
+
+interface PermissionStatus { tool: string; score: number; note: string; fix: string }
+
+/** Shared permission settings for each agent the repo uses. Each scores 1 (allow + deny), 0.5 (only one side) or 0. */
+async function permissionStatus(ctx: RepoContext): Promise<PermissionStatus[]> {
+  const out: PermissionStatus[] = [];
+  const lists = (allow: number, deny: number, tool: string, fix: string): PermissionStatus => ({
+    tool,
+    score: allow && deny ? 1 : allow || deny ? 0.5 : 0,
+    note: allow || deny ? `${allow} allowed, ${deny} denied` : 'no permissions',
+    fix,
+  });
+
+  if (ctx.dirSet.has('.claude') || ctx.instructions.some((i) => i.tool === 'Claude Code')) {
+    const { allow, deny, ask } = permissionLists(ctx.claudeSettings);
+    out.push(lists(allow.length + ask.length, deny.length, 'Claude Code', 'in .claude/settings.json, "allow" for tests and lint and "deny" for deploys, deletions and reading .env.'));
+  }
+  if (ctx.dirSet.has('.cursor') || ctx.fileSet.has('.cursorrules')) {
+    const cli = await ctx.json<{ permissions?: { allow?: unknown[]; deny?: unknown[] } }>('.cursor/cli.json');
+    out.push(lists(cli?.permissions?.allow?.length ?? 0, cli?.permissions?.deny?.length ?? 0, 'Cursor', 'in .cursor/cli.json, "permissions.allow" and "permissions.deny".'));
+  }
+  if (ctx.dirSet.has('.gemini') || ctx.instructions.some((i) => i.tool === 'Gemini')) {
+    const g = await ctx.json<{ tools?: { allowed?: unknown[]; core?: unknown[]; exclude?: unknown[] }; coreTools?: unknown[]; excludeTools?: unknown[] }>('.gemini/settings.json');
+    const allow = (g?.tools?.allowed?.length ?? 0) + (g?.tools?.core?.length ?? 0) + (g?.coreTools?.length ?? 0);
+    const deny = (g?.tools?.exclude?.length ?? 0) + (g?.excludeTools?.length ?? 0);
+    out.push(lists(allow, deny, 'Gemini CLI', 'in .gemini/settings.json, "tools.allowed" and "tools.exclude".'));
+  }
+  if (ctx.dirSet.has('.codex')) {
+    const toml = (await ctx.read('.codex/config.toml')) ?? '';
+    const approval = /^\s*approval_policy\s*=/m.test(toml);
+    const sandbox = /^\s*sandbox_mode\s*=\s*["'](?!danger-full-access)/m.test(toml);
+    out.push({
+      tool: 'Codex',
+      score: approval && sandbox ? 1 : approval || sandbox ? 0.5 : 0,
+      note: approval || sandbox ? `${approval ? 'approval policy' : 'no approval policy'}, ${sandbox ? 'sandboxed' : 'no sandbox'}` : 'no permissions',
+      fix: 'in .codex/config.toml, an "approval_policy" and a "sandbox_mode" other than danger-full-access.',
+    });
+  }
+  return out;
 }
 
 export const agentSetupChecks: CheckDefinition[] = [
@@ -88,6 +145,60 @@ export const agentSetupChecks: CheckDefinition[] = [
     },
   },
 
+  {
+    id: 'ci-verifies',
+    category: 'verification',
+    title: 'CI verifies every pull request',
+    weight: 5,
+    why: 'Agents open pull requests, often several at once. A CI that runs the tests on every PR is the safety net that stops what an agent breaks from reaching the main branch, even when nobody runs the checks by hand.',
+    async run(ctx) {
+      const configs = ctx.files.filter((f) => CI_FILES.test(f));
+      if (!configs.length) {
+        return fail('There is no CI configuration.', { description: 'Add a CI workflow (for example .github/workflows/ci.yml) that runs on pull_request and executes your verification command (lint, types and tests).', effort: 'medium' });
+      }
+      let prAndChecks = false;
+      let checksOnly = false;
+      for (const f of configs) {
+        const raw = (await ctx.read(f)) ?? '';
+        const runs = CI_RUNS_CHECKS.test(raw) || VERIFY_NAMES.some((n) => new RegExp(`\\b(run|make|just) ${n.replace(/[:.]/g, '\\$&')}\\b`).test(raw));
+        // Only GitHub Actions declare their triggers in the file; the other CI systems run on merge requests by default.
+        const onPr = !f.startsWith('.github/workflows/') || /\bpull_request(_target)?\b/.test(raw);
+        if (runs && onPr) prAndChecks = true;
+        else if (runs) checksOnly = true;
+      }
+      if (prAndChecks) return pass('CI runs the checks on every pull request.', configs);
+      const fix = { description: 'Make the CI run on pull_request and execute the tests or the verification command, not only on pushes to the main branch.', effort: 'quick' as const };
+      return partial(checksOnly ? 'There is CI that runs checks, but not on pull requests.' : 'There is CI, but it does not seem to run the tests or lint.', fix, configs);
+    },
+  },
+  {
+    id: 'fast-feedback',
+    category: 'verification',
+    title: 'Linter and type checking configured',
+    weight: 5,
+    why: 'A linter and a type checker tell the agent in seconds that something is wrong, long before the tests do. They are the fastest feedback loop an agent can get, and they catch most of the silly mistakes.',
+    async run(ctx) {
+      if (!ctx.files.some((f) => CODE_FILE.test(f))) return na('There is no source code to lint or type-check.');
+      const pyproject = (await ctx.read('pyproject.toml')) ?? '';
+      const goOrRust = ctx.fileSet.has('go.mod') || ctx.fileSet.has('Cargo.toml');
+      const linter =
+        ['eslint', '@biomejs/biome', 'oxlint', 'ruff', 'flake8', 'pylint', 'rubocop', 'standard', 'xo'].some((d) => ctx.deps.has(d)) ||
+        ctx.files.some((f) => /(^|\/)(\.golangci\.ya?ml|\.rubocop\.yml|\.swiftlint\.yml|detekt\.yml|\.oxlintrc\.json|clippy\.toml)$/.test(f)) ||
+        /\[tool\.(ruff|pylint|flake8)\]/.test(pyproject) ||
+        goOrRust; // go vet and cargo clippy ship with the toolchain.
+      const types =
+        ctx.files.some((f) => /(^|\/)tsconfig(\.[\w-]+)?\.json$/.test(f) || /(^|\/)(mypy\.ini|\.mypy\.ini|pyrightconfig\.json)$/.test(f)) ||
+        ctx.deps.has('typescript') || ctx.deps.has('mypy') || ctx.deps.has('pyright') ||
+        /\[tool\.(mypy|pyright)\]/.test(pyproject) ||
+        TYPED_PROJECT_FILES.some((f) => ctx.fileSet.has(f)) ||
+        ctx.files.some((f) => /\.(csproj|fsproj)$/.test(f));
+      if (linter && types) return pass('There is a linter and type checking.');
+      const missing = [!linter && 'a linter (ESLint, Biome, Ruff…)', !types && 'type checking (TypeScript, mypy, pyright…)'].filter(Boolean).join(' and ');
+      const fix = { description: `Configure ${missing}, add it to the verification command and mention it in the instructions.`, effort: 'medium' as const };
+      return linter || types ? partial(`Missing ${missing}.`, fix) : fail(`There is no linter and no type checking.`, fix);
+    },
+  },
+
   // ───────────── 5. Agent tooling ─────────────
   {
     id: 'custom-commands',
@@ -96,7 +207,7 @@ export const agentSetupChecks: CheckDefinition[] = [
     weight: 4,
     why: 'Repetitive tasks (creating an endpoint, preparing a release, reviewing a PR) go better with a command or skill that captures how they are done in this specific repo.',
     run(ctx) {
-      const hits = ctx.files.filter((f) => /^\.claude\/(commands|skills|agents)\/.+\.md$/.test(f) || /^\.cursor\/commands\/.+\.md$/.test(f) || /^\.github\/prompts\/.+\.prompt\.md$/.test(f) || /^\.(agents?|claude)\/skills(\/|$)/.test(f) || /^\.codex\/prompts\/.+\.md$/.test(f));
+      const hits = ctx.files.filter((f) => /^\.claude\/(commands|skills|agents)\/.+\.md$/.test(f) || /^\.cursor\/commands\/.+\.md$/.test(f) || /^\.github\/prompts\/.+\.prompt\.md$/.test(f) || /^\.(agents?|claude)\/skills(\/|$)/.test(f) || /^\.codex\/prompts\/.+\.md$/.test(f) || /^\.github\/(agents\/.+\.agent|chatmodes\/.+\.chatmode)\.md$/.test(f) || /^\.gemini\/commands\/.+\.toml$/.test(f));
       if (hits.length) return pass(`${plural(hits.length, 'command, skill or subagent defined', 'commands, skills or subagents defined')}.`, hits.slice(0, 10));
       return fail('There are no project-specific commands, skills or subagents.', { description: 'Turn the task you repeat most into a command (for example .claude/commands/new-endpoint.md) with the steps and files to touch in this repo.', effort: 'medium' });
     },
@@ -125,10 +236,29 @@ export const agentSetupChecks: CheckDefinition[] = [
     },
   },
   {
-    id: 'local-settings-ignored',
+    id: 'cloud-agent-env',
     category: 'agent-tooling',
-    title: 'Personal settings kept out of the repo',
+    title: 'Reproducible environment for cloud agents',
     weight: 3,
+    why: 'Cloud agents (Codex, the Copilot coding agent, Cursor background agents, Claude Code on the web) start from a clean machine. Without a defined environment and a list of the variables it needs, they waste the session installing things or cannot run the tests at all.',
+    async run(ctx) {
+      const envConfigs = ctx.files.filter((f) => /^(\.devcontainer\/(.+\/)?devcontainer\.json|\.devcontainer\.json|\.github\/workflows\/copilot-setup-steps\.ya?ml|\.cursor\/environment\.json|\.codex\/setup\.sh|\.claude\/setup\.sh)$/.test(f));
+      const template = ctx.files.find((f) => ENV_TEMPLATE.test(f));
+      const needsEnv = await usesEnvFiles(ctx);
+      const details = [...envConfigs, ...(template ? [template] : [])];
+      if (envConfigs.length && (!needsEnv || template)) return pass('There is a defined environment for agents that start from scratch.', details);
+      if (envConfigs.length) {
+        return partial('There is an environment for agents, but no template for the environment variables.', { description: 'Add a .env.example with every variable the project needs (names and dummy values, never real ones).', effort: 'quick' }, details);
+      }
+      const fix = { description: `Define the environment for cloud agents: a .devcontainer/devcontainer.json, or .github/workflows/copilot-setup-steps.yml for the Copilot coding agent${needsEnv && !template ? ', plus a .env.example with the variables the project needs' : ''}.`, effort: 'medium' as const };
+      return template ? partial('The environment variables are documented, but there is no environment definition for cloud agents.', fix, details) : fail('There is nothing that lets an agent set up the project from scratch.', fix);
+    },
+  },
+  {
+    id: 'local-settings-ignored',
+    category: 'safety',
+    title: 'Personal settings kept out of the repo',
+    weight: 2,
     why: 'Shared settings (permissions, hooks) belong in the repo; personal ones (CLAUDE.local.md, settings.local.json) do not. Mixing them imposes your preferences on the whole team or leaks local paths and data.',
     run(ctx) {
       const leaked = ctx.tracked.filter((f) => /(^|\/)CLAUDE\.local\.md$/.test(f) || f === '.claude/settings.local.json');
@@ -190,14 +320,16 @@ export const agentSetupChecks: CheckDefinition[] = [
     title: 'Agent permissions configured',
     weight: 3,
     why: 'The allow and deny lists decide what the agent can do without asking. Without them, the agent either asks permission for everything or has free rein over what it should not touch.',
-    run(ctx) {
-      const usesClaude = ctx.dirSet.has('.claude') || ctx.instructions.some((i) => i.tool === 'Claude Code');
-      if (!usesClaude) return na('For now this check only covers Claude Code, and the repo does not use it.');
-      const { allow, deny, ask } = permissionLists(ctx.claudeSettings);
-      if (deny.length && (allow.length || ask.length)) return pass(`Permissions defined: ${allow.length} allowed, ${ask.length} to confirm, ${deny.length} denied.`);
-      const fix = { description: 'Add to .claude/settings.json an "allow" list with the safe commands (test, lint, typecheck) and a "deny" list with the dangerous ones (deploys, deletions, reading .env).', effort: 'quick' as const };
-      if (allow.length || deny.length || ask.length) return partial(`There are permissions, but ${deny.length ? 'there is no allow list' : 'nothing is denied'}.`, fix);
-      return fail('There are no shared permissions for the agent.', fix);
+    async run(ctx) {
+      const results = await permissionStatus(ctx);
+      if (!results.length) return na('The repo does not use an agent with shared permissions (Claude Code, Codex, Cursor or Gemini CLI).');
+      const score = results.reduce((n, r) => n + r.score, 0) / results.length;
+      const details = results.map((r) => `${r.tool}: ${r.note}`);
+      if (score === 1) return pass(`Permissions defined for ${results.map((r) => r.tool).join(', ')}.`, details);
+      const missing = results.filter((r) => r.score < 1);
+      const fix = { description: `Define what the agent may do without asking and what it must never do: ${missing.map((r) => r.fix).join(' ')}`, effort: 'quick' as const };
+      if (score === 0) return fail('There are no shared permissions for the agent.', fix, details);
+      return partial(`Permissions are incomplete for ${missing.map((r) => r.tool).join(', ')}.`, fix, details, score);
     },
   },
   {
@@ -233,6 +365,29 @@ export const agentSetupChecks: CheckDefinition[] = [
       }
       if (!findings.length) return pass('No secrets found in the instructions or the MCP configuration.');
       return fail(`Possible secrets in ${plural(new Set(findings.map((x) => x.split(':')[0])).size, 'agent configuration file', 'agent configuration files')}.`, { description: 'Replace the values with environment variables (for example "${GITHUB_TOKEN}" in .mcp.json), rotate the exposed keys and review the git history.', effort: 'quick' }, findings);
+    },
+  },
+  {
+    id: 'secrets-protected',
+    category: 'safety',
+    title: 'Environment files kept away from git and the agent',
+    weight: 3,
+    why: 'An agent that reads .env sends those keys to the model, and one that commits it publishes them. The values belong out of git and out of the agent\'s reach; it only needs the variable names.',
+    async run(ctx) {
+      if (!(await usesEnvFiles(ctx))) return na('The repo does not use .env files.');
+      const committed = ctx.tracked.filter((f) => ENV_FILE.test(f) && !ENV_TEMPLATE.test(f));
+      if (committed.length) {
+        return fail(`Environment files are committed: ${committed.join(', ')}.`, { description: `Remove ${committed.join(', ')} from the repo (git rm --cached), add .env* to .gitignore, rotate the keys they contained and review the git history.`, effort: 'quick' }, committed);
+      }
+      const gitignored = /^\s*\/?\.env\b/m.test((await ctx.read('.gitignore')) ?? '');
+      const denyRead = permissionLists(ctx.claudeSettings).deny.some((d) => /^Read\([^)]*\.env/.test(d));
+      const ignoreFiles: string[] = [];
+      for (const f of AGENT_IGNORE_FILES) if (/^\s*\/?\.env\b/m.test((await ctx.read(f)) ?? '')) ignoreFiles.push(f);
+      const agentBlocked = denyRead || ignoreFiles.length > 0;
+      const fix = { description: 'Keep .env out of the agent\'s reach: add "Read(./.env*)" to permissions.deny in .claude/settings.json and/or .env to .cursorignore.', effort: 'quick' as const };
+      if (gitignored && agentBlocked) return pass(`.env is ignored by git and blocked for the agent (${[...(denyRead ? ['Claude Code permissions.deny'] : []), ...ignoreFiles].join(', ')}).`);
+      if (gitignored) return partial('.env is ignored by git, but nothing stops the agent from reading it.', fix);
+      return fail('.env is not in .gitignore.', { description: 'Add .env* (except .env.example) to .gitignore and block reading it for the agent with permissions.deny "Read(./.env*)".', effort: 'quick' });
     },
   },
 ];

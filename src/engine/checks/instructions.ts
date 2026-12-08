@@ -66,7 +66,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'instructions-exist',
     category: 'instructions-coverage',
     title: 'There is an instructions file for agents',
-    weight: 8,
+    weight: 6,
     why: 'It is the first thing an agent reads when it enters the repo. Without it, the agent has to guess how the project is installed, tested and organised, and it guesses wrong.',
     run(ctx) {
       const root = ctx.instructions.filter((i) => i.isRoot);
@@ -87,7 +87,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'instructions-sections',
     category: 'instructions-coverage',
     title: 'The instructions cover the essentials',
-    weight: 8,
+    weight: 6,
     why: 'An agent needs to know five things: how to run things, where everything is, which conventions to follow, what not to touch and how to check it has not broken anything. Every gap is a source of mistakes.',
     run(ctx) {
       if (!ctx.hasInstructions) return noInstructions();
@@ -106,7 +106,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'monorepo-nested',
     category: 'instructions-coverage',
     title: 'Per-package instructions in monorepos',
-    weight: 4,
+    weight: 3,
     why: 'In a monorepo each package has its own commands and rules. One file per package stops the agent from applying to the backend what only holds for the frontend.',
     run(ctx) {
       const pkgs = ctx.workspacePackages;
@@ -135,7 +135,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'commands-valid',
     category: 'instructions-fresh',
     title: 'The commands mentioned exist',
-    weight: 10,
+    weight: 8,
     why: 'If the instructions say "npm run e2e" and that script no longer exists, the agent runs it, fails and starts improvising. It is the most common reason an agent "does silly things".',
     run(ctx) {
       if (!ctx.hasInstructions) return noInstructions();
@@ -166,7 +166,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'paths-valid',
     category: 'instructions-fresh',
     title: 'The paths mentioned exist',
-    weight: 7,
+    weight: 6,
     why: 'The paths in the instructions are the agent\'s map. If they point to folders that were moved or deleted, it will look in places that do not exist or create files in the wrong place.',
     run(ctx) {
       if (!ctx.hasInstructions) return noInstructions();
@@ -192,7 +192,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'tech-consistency',
     category: 'instructions-fresh',
     title: 'The technology mentioned matches the real one',
-    weight: 4,
+    weight: 3,
     why: 'If the instructions say Jest and the repo uses Vitest, or they say npm and there is a pnpm-lock, the agent will write tests or commands that do not work.',
     run(ctx) {
       if (!ctx.hasInstructions) return noInstructions();
@@ -223,7 +223,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'instructions-staleness',
     category: 'instructions-fresh',
     title: 'The instructions have not gone stale',
-    weight: 4,
+    weight: 3,
     why: 'Instructions are usually written once and then nobody touches them. The more the code changes without them changing, the more likely they are to lie.',
     async run(ctx) {
       if (!ctx.hasInstructions) return noInstructions();
@@ -256,7 +256,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'instructions-size',
     category: 'instructions-quality',
     title: 'Reasonable size',
-    weight: 5,
+    weight: 3,
     why: 'Four lines of instructions do not help, and a thousand eat the agent\'s context and dilute what matters. Ideally it reads in two minutes and links to the rest.',
     run(ctx) {
       const main = ctx.primaryInstruction;
@@ -276,7 +276,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'instructions-specific',
     category: 'instructions-quality',
     title: 'Concrete instructions, not generic ones',
-    weight: 5,
+    weight: 4,
     why: '"Write clean code" changes nothing in how an agent behaves. "Validate inputs with zod in src/api/schemas.ts" does. Generic text takes up context without adding anything.',
     run(ctx) {
       if (!ctx.hasInstructions) return noInstructions();
@@ -296,7 +296,7 @@ export const instructionChecks: CheckDefinition[] = [
     id: 'multi-tool-consistency',
     category: 'instructions-quality',
     title: 'A single source of truth across tools',
-    weight: 5,
+    weight: 3,
     why: 'If CLAUDE.md, AGENTS.md and the Cursor rules say different things, each agent works with different rules and they end up diverging. The healthy setup is one main file that the others import.',
     async run(ctx) {
       const roots = ctx.instructions.filter((i) => i.isRoot);

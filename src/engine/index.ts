@@ -4,16 +4,16 @@ import type { FileSource } from './source.js';
 import { instructionChecks } from './checks/instructions.js';
 import { agentSetupChecks } from './checks/agent-setup.js';
 
-export const VERSION = '0.3.1';
+export const VERSION = '0.4.0';
 
 export const CATEGORIES: Category[] = [
-  { id: 'instructions-coverage', name: 'Instructions: presence and coverage', weight: 20 },
-  { id: 'instructions-fresh', name: 'Up-to-date instructions', weight: 25 },
-  { id: 'instructions-quality', name: 'Instruction quality', weight: 15 },
-  { id: 'verification', name: 'The agent can check its work', weight: 15 },
+  { id: 'instructions-coverage', name: 'Instructions: presence and coverage', weight: 15 },
+  { id: 'instructions-fresh', name: 'Up-to-date instructions', weight: 20 },
+  { id: 'instructions-quality', name: 'Instruction quality', weight: 10 },
+  { id: 'verification', name: 'The agent can check its work', weight: 25 },
   { id: 'agent-tooling', name: 'Agent tooling', weight: 10 },
   { id: 'context-noise', name: 'Context and noise', weight: 8 },
-  { id: 'safety', name: 'Safety and permissions', weight: 7 },
+  { id: 'safety', name: 'Safety and permissions', weight: 12 },
 ];
 
 export const CHECKS: CheckDefinition[] = [...instructionChecks, ...agentSetupChecks];

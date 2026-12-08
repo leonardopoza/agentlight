@@ -29,7 +29,7 @@ AI coding agents like Claude Code, Cursor, Codex, Copilot or Gemini CLI are only
 
 | 🔍 Measure | 🛠️ Fix | 🎉 Share |
 |---|---|---|
-| It reads your repo locally and gives it a score from 0 to 100, with the result of 21 checks grouped in 7 areas. | It turns every problem into a concrete fix, sorted by effort and by the points it adds, so you know exactly what to do first. | It creates a shareable card with your score, your before and after, and some fun stats from your git history. |
+| It reads your repo locally and gives it a score from 0 to 100, with the result of 25 checks grouped in 7 areas. | It turns every problem into a concrete fix, sorted by effort and by the points it adds, so you know exactly what to do first. | It creates a shareable card with your score, your before and after, and the numbers that say most about your repo. |
 
 It runs entirely on your machine: it never runs your code, never changes your repo on its own and never uses the network.
 
@@ -87,19 +87,19 @@ When you ask your agent, the whole flow looks like this:
 The report always has the same four sections, so every run is easy to read and compare:
 
 ```markdown
-## agentlight · my-app · 67/100 · Agent-friendly
+## agentlight · my-app · 63/100 · Agent-friendly
 
 ### 1. Summary
 | Area                                | Score      |    |
 |-------------------------------------|------------|----|
-| Instructions: presence and coverage | 18/20      | ⚠️ |
-| Up-to-date instructions             | 20/25      | ⚠️ |
-| Instruction quality                 | 15/15      | ✅ |
-| The agent can check its work        | 0/15       | ❌ |
+| Instructions: presence and coverage | 13/15      | ⚠️ |
+| Up-to-date instructions             | 16/20      | ⚠️ |
+| Instruction quality                 | 10/10      | ✅ |
+| The agent can check its work        | 6/25       | ❌ |
 | Agent tooling                       | 4/10       | ❌ |
 | Context and noise                   | 8/8        | ✅ |
-| Safety and permissions              | 3/7        | ❌ |
-| **Total**                           | **67/100** |    |
+| Safety and permissions              | 6/12       | ⚠️ |
+| **Total**                           | **63/100** |    |
 
 ### 2. Corrections
 - ❌ **One command to verify everything**: there is no command to verify changes.
@@ -123,17 +123,17 @@ The report always has the same four sections, so every run is easy to read and c
 
 ## 🔍 What it checks
 
-**21 checks in 7 categories, worth 100 points in total.**
+**25 checks in 7 categories, worth 100 points in total.** Verification weighs the most: an agent that can check its own work helps more than any amount of instructions.
 
 | | Category | Points | What it looks at |
 |---|---|:---:|---|
-| 📄 | **Instructions: presence and coverage** | 20 | There is an `AGENTS.md`, `CLAUDE.md` or Cursor/Copilot rules file, and it covers commands, a project map, conventions, what not to touch and how to validate a change. Monorepos get per-package instructions. |
-| 🔄 | **Up-to-date instructions** | 25 | The commands, paths and technologies mentioned really exist, and the instructions haven't fallen behind the code. |
-| ✍️ | **Instruction quality** | 15 | Reasonable size, concrete rather than generic, and one source of truth instead of copies that drift apart. |
-| 🧪 | **The agent can check its work** | 15 | One documented command for lint, types and tests; how to run a single test; hooks that validate after every edit. |
-| 🧰 | **Agent tooling** | 10 | Project-specific commands or skills, documented MCP servers, and personal settings kept out of the repo. |
+| 📄 | **Instructions: presence and coverage** | 15 | There is an `AGENTS.md`, `CLAUDE.md` or Cursor/Copilot rules file, and it covers commands, a project map, conventions, what not to touch and how to validate a change. Monorepos get per-package instructions. |
+| 🔄 | **Up-to-date instructions** | 20 | The commands, paths and technologies mentioned really exist, and the instructions haven't fallen behind the code. |
+| ✍️ | **Instruction quality** | 10 | Reasonable size, concrete rather than generic, and one source of truth instead of copies that drift apart. |
+| 🧪 | **The agent can check its work** | 25 | One documented command for lint, types and tests; how to run a single test; hooks that validate after every edit; CI that verifies every pull request; a linter and type checking for feedback in seconds. |
+| 🧰 | **Agent tooling** | 10 | Project-specific commands, skills or subagents, documented MCP servers, and an environment that cloud agents can set up from scratch (devcontainer, setup steps, `.env.example`). |
 | 🧹 | **Context and noise** | 8 | No committed builds or huge files, and data or fixtures excluded from the agent. |
-| 🛡️ | **Safety and permissions** | 7 | Agent permissions configured, dangerous scripts flagged, and no secrets in agent configuration. |
+| 🛡️ | **Safety and permissions** | 12 | Permissions for Claude Code, Codex, Cursor and Gemini CLI, dangerous scripts flagged, `.env` out of git and out of the agent's reach, no secrets in agent configuration and personal settings kept out of the repo. |
 
 ### Levels
 
@@ -179,7 +179,7 @@ npx -y agentlight wrapped
 It's generated locally and saved to your **Downloads** folder, so it never ends up committed by accident. After applying fixes, show off the jump:
 
 ```bash
-npx -y agentlight wrapped --before 67
+npx -y agentlight wrapped --before 63
 ```
 
 ---

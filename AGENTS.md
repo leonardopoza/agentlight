@@ -1,6 +1,6 @@
 # agentlight
 
-MCP server (TypeScript, Node 20+) that scores from 0 to 100 how well a repository is set up for AI agents. All analysis is local and read-only.
+MCP server (TypeScript; runs on Node 20+, developing needs Node 22.12+) that scores from 0 to 100 how well a repository is set up for AI agents. All analysis is local and read-only.
 
 ## Commands
 
