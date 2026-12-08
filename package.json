@@ -1,0 +1,60 @@
+{
+  "name": "agentlight",
+  "version": "0.2.0",
+  "description": "Scores from 0 to 100 how ready a repository is for AI coding agents, with a fix plan your own agent applies",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "test": "tsc -p tsconfig.json && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "npm run typecheck && npm test",
+    "inspect": "npm run build && npx @modelcontextprotocol/inspector node dist/cli.js mcp"
+  },
+  "keywords": [
+    "mcp",
+    "ai",
+    "agents",
+    "claude-code",
+    "cursor",
+    "agents-md",
+    "claude-md"
+  ],
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.64.3",
+    "simple-git": "^4.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^7.0.0",
+    "vitest": "^4.1.12"
+  },
+  "type": "module",
+  "bin": {
+    "agentlight": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Leonardo Poza",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leonardopoza/agentlight.git"
+  },
+  "homepage": "https://agentlight.dev",
+  "bugs": {
+    "url": "https://github.com/leonardopoza/agentlight/issues"
+  }
+}
