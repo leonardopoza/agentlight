@@ -29,7 +29,7 @@
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/geist-sans": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@resvg/resvg-js": "^2.6.2",
     "satori": "^0.64.3",
     "simple-git": "^4.2.1",
